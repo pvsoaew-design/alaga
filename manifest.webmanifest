@@ -1,0 +1,16 @@
+{
+  "name": "ALAGA — Katuwang sa Pag-aalaga ng Baboy",
+  "short_name": "ALAGA",
+  "description": "Swine farm assistant: sow, piglet and fattener schedules, health records and farm analysis.",
+  "lang": "fil",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F3EC",
+  "theme_color": "#1E5A3F",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
