@@ -1,0 +1,153 @@
+rules_version = '2';
+
+// ALAGA — Firestore security rules
+// ----------------------------------------------------------------
+// Copy ALL of this file into Firebase console → Firestore Database →
+// Rules, then tap Publish.
+//
+// Who may do what (matches index.html, window.ALAGA_FB):
+//   admins/{uid}            made by hand in the console; a signed-in user
+//                           may only check their own entry.
+//   logins/{mobile}         number → farm pointer. Anyone may look up ONE
+//                           number (needed before sign-in); nobody may list.
+//   resets/{mobile}         PIN-reset secret. Admin only; the farmer's
+//                           claim deletes it.
+//   farms/{farmId}          profile. The owner (uid) or an Admin.
+//   farms/{farmId}/sows|breedings|litters|batches|health/{id}
+//   farms/{farmId}/state/main   task ticks, biosecurity, ledger,
+//                               schedule and the Pagsusuri calculator (calc)
+// ----------------------------------------------------------------
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function farmPath(farmId) {
+      return /databases/$(database)/documents/farms/$(farmId);
+    }
+    // owner of the farm as it stands now
+    function ownsFarm(farmId) {
+      return signedIn() && exists(farmPath(farmId))
+        && get(farmPath(farmId)).data.get('uid', null) == request.auth.uid;
+    }
+    // owner of the farm once this write (or batch) is applied — lets the
+    // first upload create the profile and its records in one batch
+    function ownsFarmAfter(farmId) {
+      return signedIn() && existsAfter(farmPath(farmId))
+        && getAfter(farmPath(farmId)).data.get('uid', null) == request.auth.uid
+        && getAfter(farmPath(farmId)).data.get('deleted', false) != true;
+    }
+
+    // the parts of farms/{farmId}/state/main the app writes;
+    // 'calc' = the Pagsusuri calculator (Kuwentahan ng Kita)
+    function stateFields() {
+      return ['farmerId', 'updated', 'taskDone', 'biosec', 'ledger', 'sched', 'calc'];
+    }
+
+    // ---------- admins ----------
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // ---------- logins: mobile number → farm ----------
+    match /logins/{mobile} {
+      // one number at a time, even before signing in; never the whole list
+      allow get: if true;
+      allow list: if false;
+
+      // Admin: PIN reset (raises gen) and farm delete
+      allow write: if isAdmin();
+
+      // Farmer: point the number at a farm they own after this batch,
+      // never at someone else's farm and never change the generation
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.mobile == mobile
+        && ownsFarmAfter(request.resource.data.farmId)
+        && request.resource.data.get('gen', 0) == 0;
+      allow update: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.mobile == mobile
+        && request.resource.data.farmId == resource.data.farmId
+        && ownsFarmAfter(resource.data.farmId)
+        && request.resource.data.get('gen', 0) == resource.data.get('gen', 0);
+    }
+
+    // ---------- resets: PIN-reset secrets ----------
+    match /resets/{mobile} {
+      allow read, write: if isAdmin();
+      // the farmer's claim removes it in the same batch that takes the farm
+      allow delete: if signedIn() && ownsFarmAfter(resource.data.farmId);
+    }
+
+    // ---------- farms ----------
+    match /farms/{farmId} {
+      // owner, Admin, or a look-up of a farm that does not exist
+      allow get: if isAdmin() || resource == null
+        || (signedIn() && resource.data.get('uid', null) == request.auth.uid);
+      // Admin sees all; a farmer may only query where('uid', '==', theirUid)
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.get('uid', null) == request.auth.uid);
+
+      allow create: if isAdmin()
+        || (signedIn()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.get('deleted', false) != true
+            && (!exists(/databases/$(database)/documents/logins/$(request.resource.data.mobile))
+                || get(/databases/$(database)/documents/logins/$(request.resource.data.mobile)).data.farmId == farmId));
+
+      allow update: if isAdmin()
+        // owner keeps editing, cannot give the farm away or revive a deleted one
+        || (signedIn()
+            && resource.data.get('uid', null) == request.auth.uid
+            && request.resource.data.uid == request.auth.uid
+            && resource.data.get('deleted', false) != true
+            && request.resource.data.get('claim', null) == resource.data.get('claim', null))
+        // PIN reset: the new account takes the farm with sha256(farmId:newPin)
+        || (signedIn()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'claim', 'updated'])
+            && resource.data.get('deleted', false) != true
+            && exists(/databases/$(database)/documents/resets/$(resource.data.mobile))
+            && get(/databases/$(database)/documents/resets/$(resource.data.mobile)).data.farmId == farmId
+            && get(/databases/$(database)/documents/resets/$(resource.data.mobile)).data.secret == request.resource.data.claim);
+
+      allow delete: if isAdmin();
+
+      // records
+      match /sows/{id}      { allow read: if isAdmin() || ownsFarm(farmId); allow write: if isAdmin() || ownsFarmAfter(farmId); }
+      match /breedings/{id} { allow read: if isAdmin() || ownsFarm(farmId); allow write: if isAdmin() || ownsFarmAfter(farmId); }
+      match /litters/{id}   { allow read: if isAdmin() || ownsFarm(farmId); allow write: if isAdmin() || ownsFarmAfter(farmId); }
+      match /batches/{id}   { allow read: if isAdmin() || ownsFarm(farmId); allow write: if isAdmin() || ownsFarmAfter(farmId); }
+      match /health/{id}    { allow read: if isAdmin() || ownsFarm(farmId); allow write: if isAdmin() || ownsFarmAfter(farmId); }
+
+      // task ticks, biosecurity, ledger, schedule, Pagsusuri calculator
+      match /state/{doc} {
+        allow read: if isAdmin() || ownsFarm(farmId);
+        allow delete: if isAdmin();
+        allow create: if (isAdmin() || ownsFarmAfter(farmId))
+          && doc == 'main'
+          && request.resource.data.keys().hasOnly(stateFields());
+        // only the fields this write changes are checked, so an older field
+        // already in the document never blocks a save
+        allow update: if (isAdmin() || ownsFarmAfter(farmId))
+          && doc == 'main'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(stateFields());
+      }
+    }
+
+    // ---------- Admin: one listener across every farm ----------
+    match /{path=**}/sows/{id}      { allow read: if isAdmin(); }
+    match /{path=**}/breedings/{id} { allow read: if isAdmin(); }
+    match /{path=**}/litters/{id}   { allow read: if isAdmin(); }
+    match /{path=**}/batches/{id}   { allow read: if isAdmin(); }
+    match /{path=**}/health/{id}    { allow read: if isAdmin(); }
+    match /{path=**}/state/{id}     { allow read: if isAdmin(); }
+  }
+}
