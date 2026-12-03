@@ -131,6 +131,24 @@ Based on the owner's *HOG PRODUCTION ASSUMPTION* workbook (FS for SOW, FS_Fatten
   Heat checks and farrowing are locked. The nursery move follows the weaning day. Reminders update on all phones.
 - **Firestore rules:** `farms/{id}/state/main` must allow the `sched` field as well as `ledger`.
 
+## Simpler Pagsusuri + expense bugs — added Dec 3, 2026
+
+- **Bug fixed — same figure in Kuryente and other costs:** switching the cost type carried the typed amount into
+  the next type, so it was saved again. Monthly costs are now one screen with a separate box for each item
+  (Sahod, Kuryente, Tubig, Transportasyon, Biologics, Iba pa). Each box shows what is already recorded for that
+  month. On the other cost screens, amounts are cleared when the type changes. This is tested.
+- **Bug fixed — feed counted twice:** when feed was entered as one total for the cycle, the app still added the
+  feed for the rest of the cycle on top. Feed already bought now counts toward what is still needed.
+- **Pagsusuri is simpler.** No ADG, FCR, PSY, ROI, SRP, break-even or depreciation words anywhere a farmer sees.
+  The page shows:
+  - total cost, total sales, and profit or loss;
+  - two calculations, *Palakihin* and *Inahin at biik*: costs → sales → profit/loss → per pig (cost per kg,
+    price for the wanted profit) or per piglet, plus a "Sa madaling salita" sentence;
+  - advice, monthly chart, where the money goes, the expense list, and each batch.
+  The planner, herd-productivity table, flow chart and "live vs. pork" section were removed. The batch form no
+  longer asks for a growth target.
+- When no weaning is recorded, the cost per piglet uses the number of piglets sold.
+
 ## Recommendations (not done)
 
 1. Make PINs harder to guess: require 6 digits, enable Firebase App Check, and

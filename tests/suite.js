@@ -292,16 +292,16 @@ test('Front end', 'Admin with 80 farms: tab switch stays under 300 ms', async (E
   rec('Front end', 'Admin with 80 farms: tab switch stays under 300 ms', ms < 300, `${Math.round(ms)} ms per refresh with ${n} tasks (O(n²) task lookup + full localStorage write each render)`);
 });
 
-test('Front end', 'Typing in the Pagsusuri calculator survives a sync from another phone', async (E) => {
+test('Front end', 'Typing in the Pagsusuri price box survives a sync from another phone', async (E) => {
   const A = await E.open('A'); await signup(A.page, { mobile: '09170000030', pin: '1234' });
   await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null)); await waitSync(A.page);
   const B = await E.open('B'); await login(B.page, '09170000030', '1234'); await waitSync(B.page);
   await A.page.evaluate(() => showTab('analysis'));
-  await A.page.fill('#caHead', '37');
+  await A.page.click('#anMkt'); await A.page.keyboard.type('187');
   await B.page.evaluate(() => { var s = mine(DB.sows)[0]; openSowForm(s.id); document.getElementById('swNotes').value = 'x'; saveSow(s.id); });
   await sleep(4000);
-  const v = await A.page.$eval('#caHead', (e) => e.value);
-  rec('Front end', 'Typing in the Pagsusuri calculator survives a sync from another phone', v === '37', `field reset to "${v}" when the other phone saved`);
+  const v = await A.page.$eval('#anMkt', (e) => e.value);
+  rec('Front end', 'Typing in the Pagsusuri price box survives a sync from another phone', v === '187', `field shows "${v}" when the other phone saved`);
 });
 
 test('Front end', 'Installable / opens offline (manifest + service worker)', async (E) => {
@@ -334,11 +334,11 @@ test('Pagsusuri', 'Expense entered on phone A shows on phone B; a delete on B re
   const A = await E.open('A'); await signup(A.page, { mobile: '09170000041', pin: '1234' });
   await waitSync(A.page);
   const B = await E.open('B'); await login(B.page, '09170000041', '1234'); await waitSync(B.page);
-  await modal(A.page, () => { showTab('analysis'); openLedgerForm('exp', { w: 'month', cat: 'elec' }); }, { '#lxAmt': '1850' }, () => saveLedger('exp'));
+  await modal(A.page, () => { showTab('analysis'); openLedgerForm('exp', { w: 'month', cat: 'elec' }); }, { '#lxM_elec': '1850' }, () => saveLedger('exp'));
   // both phones add at the same moment
   await Promise.all([
-    modal(A.page, () => openLedgerForm('exp', { w: 'month', cat: 'water' }), { '#lxAmt': '400' }, () => saveLedger('exp')),
-    modal(B.page, () => openLedgerForm('exp', { w: 'month', cat: 'labor' }), { '#lxAmt': '3000' }, () => saveLedger('exp')),
+    modal(A.page, () => openLedgerForm('exp', { w: 'month', cat: 'water' }), { '#lxM_water': '400' }, () => saveLedger('exp')),
+    modal(B.page, () => openLedgerForm('exp', { w: 'month', cat: 'labor' }), { '#lxM_labor': '3000' }, () => saveLedger('exp')),
   ]);
   await waitSync(A.page, 4000); await waitSync(B.page, 1500);
   const sumOf = (pg) => pg.evaluate(() => ledgerAll(S.farmerId).reduce((t, e) => t + e.amt, 0));
@@ -449,8 +449,8 @@ test('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death)
     exp('fat', 'piglet', { lxHead: 10, lxEach: 4000 });
     exp('fat', 'vet', { lxAmt: 800 });
     exp('fat', 'dead', { lxHead: 1, lxAmt: 150 });
-    exp('month', 'elec', { lxMonth: ym, lxAmt: 1900 });
-    exp('month', 'labor', { lxMonth: ym, lxAmt: 3000 });
+    exp('month', 'elec', { lxMonth: ym, lxM_elec: 1900 });
+    exp('month', 'labor', { lxMonth: ym, lxM_labor: 3000 });
     openLedgerForm('asset'); document.getElementById('lxCat').value = 'building'; document.getElementById('lxValue').value = '30000'; saveLedger('asset');
     var all = ledgerAll(fid), E1 = batchEcon(getBatch(B.id));
     var month = all.filter((e) => e.mo);
@@ -465,6 +465,47 @@ test('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death)
   const ok = r.n === 7 && r.head === 9 && r.headBack === 10 && r.piglet === 40000 && r.lost === 1 && r.deadLoss > 4000 && r.monthAll && r.bldg === 'all' && r.feed[0] === 54000 && r.feed[1] === 1500;
   rec('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death), monthly, building', ok,
     `${r.n} entries · head ${r.head} after 1 death, ${r.headBack} after deleting it · piglets ₱${r.piglet} · lost investment ₱${r.deadLoss} · monthly → whole farm: ${r.monthAll} · building → ${r.bldg} · feed total ₱${r.feed[0]} for ${r.feed[1]} kg`);
+});
+
+test('Pagsusuri', 'Monthly costs: each item keeps its own amount (no repeated figure)', async (E) => {
+  const A = await E.open('A', { viewport: { width: 1280, height: 900 } }); await signup(A.page, { mobile: '09170000049', pin: '1234' });
+  await A.page.evaluate(() => { showTab('analysis'); openLedgerForm('exp', { w: 'month' }); });
+  await A.page.fill('#lxM_labor', '3000');
+  await A.page.fill('#lxM_elec', '1850');
+  await A.page.fill('#lxM_water', '420');
+  await A.page.click('.modal button.btn:not(.ghost)');
+  await sleep(300);
+  // fattening: a typed amount must not follow to another kind of cost
+  await A.page.evaluate(() => openLedgerForm('exp', { w: 'sow', cat: 'vet' }));
+  await A.page.fill('#lxAmt', '777');
+  await A.page.evaluate(() => lxSetCat('other'));
+  const carried = await A.page.inputValue('#lxAmt');
+  await A.page.evaluate(() => closeModal());
+  // the same month again shows what is already recorded
+  await A.page.evaluate(() => openLedgerForm('exp', { w: 'month' }));
+  const shown = await A.page.evaluate(() => (document.querySelector('#lxM_elec').parentElement.querySelector('.lx-done') || {}).textContent || '');
+  const saved = await A.page.evaluate(() => ledgerAll(S.farmerId).map((e) => e.cat + ':' + e.amt).sort().join(' '));
+  const ok = saved === 'elec:1850 labor:3000 water:420' && carried === '' && /1,850/.test(shown) && A.page.errors.length === 0;
+  rec('Pagsusuri', 'Monthly costs: each item keeps its own amount (no repeated figure)', ok,
+    `saved [${saved}] · amount after switching type: "${carried}" (want empty) · reopen shows "${shown}"`);
+});
+
+test('Pagsusuri', 'Simple page: no ADG/FCR words, fattening and piglet calculations shown', async (E) => {
+  const A = await E.open('A', { viewport: { width: 1280, height: 900 } }); await signup(A.page, { mobile: '09170000050', pin: '1234' });
+  await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 10, '#baKg': 20, '#baPig': 4000 }, () => saveBatch(null));
+  const r = await A.page.evaluate(() => {
+    var B = mine(DB.batches)[0];
+    openLedgerForm('exp', { w: 'fat', cat: 'feed', bid: B.id }); document.getElementById('lxBags').value = 30; document.getElementById('lxTotal').value = 54000; saveLedger('exp');
+    setEconPref('mkt', 190); showTab('analysis');
+    var t = document.getElementById('tab-analysis').innerText;
+    showTab('fatteners'); var bc = document.getElementById('tab-fatteners').innerText;
+    var E1 = batchEcon(getBatch(B.id));
+    return { stock: Math.round(E1.feedStock), left: Math.round(E1.feedLeft), need: Math.round(E1.feedLeft + E1.feedStock), bad: (t + ' ' + bc).match(/\b(ADG|FCR|PSY|ROI|SRP|[Bb]reak-even|[Dd]epreciation)\b/g) || [], fat: /Palakihin \(fattening\)/.test(t), sow: /Inahin at biik/.test(t), price: /walang lugi/.test(t) };
+  });
+  // 30 bags (1,500 kg) logged as the cycle total on day 0: only the rest of the need is still to buy
+  const ok = r.bad.length === 0 && r.fat && r.sow && r.price && A.page.errors.length === 0 && r.stock === 1500 && r.left === r.need - 1500;
+  rec('Pagsusuri', 'Simple page: no ADG/FCR words, fattening and piglet calculations shown', ok,
+    `feed still to buy ${r.left} kg of ${r.need} kg needed (1,500 kg already bought) · technical words left: ${JSON.stringify(r.bad)} · fattening card ${r.fat} · piglet card ${r.sow} · "walang lugi" price ${r.price} · errors ${A.page.errors.length}`);
 });
 
 test('Iskedyul', 'Owner sets weaning to day 30 and adds own activities; reminders follow on both phones', async (E) => {
