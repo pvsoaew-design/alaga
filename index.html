@@ -596,6 +596,55 @@ td.neg{color:var(--red)}
 .sch-rep label{display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;margin:0;color:var(--ink2)}
 .sch-rep input{width:72px;padding:6px 8px}
 .sch-rep input[type=date]{width:150px}
+
+/* ---------- Pagsusuri: kuwentahan ng kita (profit calculator) ---------- */
+.kw-kind{margin-bottom:12px}
+.kw-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.kw-bar .field{margin:0;flex:1 1 200px;min-width:0}
+.kw-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kw-set .field{margin:0}
+.kw-prog{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px}
+.kw-prog .rank-bar{flex:1 1 auto}
+.kw-sec{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--pine-d);
+  background:var(--pine-l);border-radius:6px;padding:7px 10px;margin:16px 0 4px;display:flex;justify-content:space-between;gap:8px}
+.kw-sec:first-child{margin-top:0}
+.kw-sub-h{font-weight:700;font-size:12px;color:var(--muted);margin:10px 0 0;padding-left:28px}
+.kw-row{display:grid;grid-template-columns:22px minmax(0,1fr) 84px 76px 116px 118px 30px;
+  grid-template-areas:"n t q u c a x";gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line2)}
+.kw-row.kw-head{border-bottom:2px solid var(--line);padding:4px 0;font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);font-weight:700}
+.kw-row input{padding:7px 8px;border-radius:7px;min-width:0}
+.kw-row input[readonly]{background:#F5F6F0;color:var(--ink2);border-style:dashed}
+.kw-n{grid-area:n;font-family:var(--mono);font-size:12px;color:var(--muted);text-align:center}
+.kw-t{grid-area:t}.kw-q{grid-area:q}.kw-u{grid-area:u}.kw-c{grid-area:c}.kw-x{grid-area:x}
+.kw-a{grid-area:a;font-family:var(--mono);text-align:right;font-weight:700;white-space:nowrap;font-size:14px}
+.kw-x button{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:16px;line-height:1;padding:0}
+.kw-x button:hover{color:var(--red);border-color:#E5B7B3}
+.kw-ml{display:none}
+.kw-help{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--muted);padding:2px 0 4px}
+.kw-help label{display:flex;align-items:center;gap:5px;margin:0;text-transform:none;letter-spacing:0;font-weight:600;font-size:12.5px;color:var(--ink2)}
+.kw-help input{width:76px;padding:5px 7px;font-size:16px}
+.kw-help input.kw-w{width:104px}
+.kw-help .kw-eq{font-family:var(--mono);color:var(--ink2);font-weight:700}
+.kw-tot{display:flex;justify-content:space-between;gap:10px;padding:8px 36px 8px 28px;font-weight:700;border-bottom:1px solid var(--line)}
+.kw-tot span:last-child{font-family:var(--mono);white-space:nowrap}
+.kw-tot.big{font-size:16px;border-top:2px solid var(--ink);border-bottom:0;margin-top:4px}
+.kw-add{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0 0 28px}
+.kw-res .stat.good .n{color:var(--pine)}
+
+.kw-est{font-size:11px;font-weight:600;color:var(--amber);margin-left:4px}
+@media(max-width:640px){
+  .kw-row.kw-head{display:none}
+  .kw-row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) 30px;
+    grid-template-areas:"n t t t x" ". q u c c" ". a a a a";row-gap:4px;padding:10px 0}
+  .kw-ml{display:block;font-size:10px;letter-spacing:.06em;margin:0 0 2px}
+  .kw-a{font-size:15px}
+  .kw-a:before{content:attr(data-l);float:left;font-family:var(--sans);font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;padding-top:2px}
+  .kw-tot{padding-right:0}
+  .kw-sub-h{padding-left:0}
+  .kw-add{padding-left:0}
+}
+@media print{.kw-x,.kw-add{display:none !important}}
 </style>
 </head>
 <body>
@@ -1421,6 +1470,7 @@ function blankDB(){
     biosec:{},           // {farmerId:{k:bool,...,updated}}
     ledger:{},           // {farmerId:{entryId: entry | null}} — farm expenses, income, assets
     sched:{},            // {farmerId:{itemId: override | null}} — the farm's own activity schedule
+    calc:{},             // {farmerId:{sheetId: sheet | null}} — Pagsusuri profit calculator
     notices:[],          // {id,date,title,body,by}
     history:[]           // {id,farmerId,date,what,detail}
   };
@@ -4833,7 +4883,601 @@ function groupFat(econs){
   return G;
 }
 
+/* ================================================================
+   KUWENTAHAN NG KITA — the farmer's own profit calculator
+   ----------------------------------------------------------------
+   Same layout as the owner's HOG PRODUCTION ASSUMPTION workbook:
+     No. · Particulars · Quantity · Unit · Unit Cost · Amount
+   Two sheets:
+     sow  (FS for SOW)      piglets sold   → cost per piglet, income
+                                             per cycle / year / month
+     fat  (FS_Fattening)    fatteners sold → cost per kilo, income
+                                             per head / cycle / month
+   The farmer types raw figures as the production cycle goes (bags
+   bought, price per bag, heads sold, price) and the projected net
+   income updates while typing. Left blank, the selling price is
+   filled with the price that covers the cost plus the wanted profit.
+
+   Storage: DB.calc[farmerId][sheetId] = sheet | null (deleted).
+   A sheet syncs whole, per item, through the farm's state/main
+   document like the ledger ('c:' keys in markPending). Rows are an
+   array, so the cloud's map merge replaces them as one value.
+   The Admin's "all farms" view keeps its sheets on this device only.
+   ================================================================ */
+var KW = {kind:'sow', cur:{}, draft:{}, timer:null};
+var KW_ROW_KINDS = ['q', 'live', 'feed', 'pct', 'dep'];
+var KW_GROUPS = ['sale', 'dir', 'feed', 'oth'];
+var KW_NUMS = ['q', 'c', 'kg', 'd', 'i', 'h', 'b', 'v', 's', 'y'];
+var KW_SALE_AGE = 45;   // days from farrowing until the piglets (about 12 kg) are sold
+
+function kwNb(x){
+  if(x === '' || x === null || x === undefined) return '';
+  var n = parseFloat(x);
+  return isFinite(n) ? n : '';
+}
+function kwVal(x){ return x === '' ? '' : String(Math.round(x*10000)/10000); }
+
+/* the workbook's figures, as the starting point of a new sheet */
+function kwDefaults(kind){
+  function R(o){ o.u = o.u || ''; return o; }
+  if(kind === 'fat') return [
+    R({g:'sale', k:'live', m:1, t:'Baboy na ibinenta (buhay, kada kilo)', u:'ulo', q:5, kg:90, c:160}),
+    R({g:'dir',  k:'q',    t:'Biik na pinalaki (binili o sariling anak)', u:'ulo', q:5, c:3809}),
+    R({g:'feed', k:'feed', t:'Hog Pre-Starter (50 kg/sako)', u:'sako', q:0.75, c:1544, b:50}),
+    R({g:'feed', k:'feed', t:'Hog Starter (50 kg/sako)',     u:'sako', q:5,    c:2180, b:50}),
+    R({g:'feed', k:'feed', t:'Hog Grower (50 kg/sako)',      u:'sako', q:10,   c:2113, b:50}),
+    R({g:'feed', k:'feed', t:'Hog Finisher (50 kg/sako)',    u:'sako', q:5,    c:1998, b:50}),
+    R({g:'oth',  k:'pct',  t:'Gamot, bakuna at bitamina', u:'% ng pakain', q:5}),
+    R({g:'oth',  k:'q',    t:'Kuryente at tubig', u:'cycle', q:1, c:2000}),
+    R({g:'oth',  k:'dep',  t:'Hati sa halaga ng kulungan', u:'cycle', v:50000, s:0, y:3}),
+    R({g:'oth',  k:'q',    t:'Sahod / trabaho', u:'cycle', q:1, c:''})
+  ];
+  return [
+    R({g:'sale', k:'q',    m:1, t:'Biik na ibinenta (mga 12 kg bawat isa)', u:'ulo', q:10, c:''}),
+    R({g:'dir',  k:'dep',  t:'Hati sa halaga ng inahin', u:'cycle', v:30000, s:10000, y:3}),
+    R({g:'feed', k:'feed', t:'Hog Grower — bago kastahin', u:'sako', d:10,  i:2.5,  h:1,  b:50, c:2113}),
+    R({g:'feed', k:'feed', t:'Hog Gestating — buntis',     u:'sako', d:100, i:2,    h:1,  b:50, c:1977}),
+    R({g:'feed', k:'feed', t:'Hog Lactating — nagpapasuso',u:'sako', d:44,  i:4.5,  h:1,  b:50, c:2113}),
+    R({g:'feed', k:'q',    t:'Hog Booster', u:'kilo', q:5, c:100}),
+    R({g:'feed', k:'feed', t:'Hog Pre-Starter — biik (20 kg/sako)', u:'sako', d:30, i:0.25, h:10, b:20, c:1544}),
+    R({g:'oth',  k:'q',    t:'Gamot, bakuna at bitamina', u:'cycle', q:1, c:''}),
+    R({g:'oth',  k:'q',    t:'Kuryente at tubig', u:'cycle', q:1, c:2000}),
+    R({g:'oth',  k:'dep',  t:'Hati sa halaga ng kulungan', u:'cycle', v:25000, s:0, y:3}),
+    R({g:'oth',  k:'q',    t:'Sahod / trabaho', u:'cycle', q:1, c:''})
+  ].map(function(r){ if(r.k === 'feed') r.q = kwFeedBags(r); return r; });
+}
+function kwNewSheet(kind, from){
+  var n = kwSheets(kind).length + 1;
+  var S0 = {id:uid('kw'), kind:kind, name:'Cycle '+n, start:todayStr(), roi:15,
+    cyc:kind === 'fat' ? 4 : 2, sows:1, age:KW_SALE_AGE, mem:0, r:kwDefaults(kind), upd:''};
+  if(from){
+    S0.roi = from.roi; S0.cyc = from.cyc; S0.sows = from.sows; S0.age = from.age; S0.mem = from.mem;
+    S0.r = JSON.parse(JSON.stringify(from.r));
+  }
+  return S0;
+}
+
+/* anything that arrives from the cloud or a backup file is rebuilt from known fields */
+function cleanCalc(v, id, fid){
+  if(!v || typeof v !== 'object' || !safeId(id)) return null;
+  var str = function(x, n){ return typeof x === 'string' ? x.slice(0, n) : ''; };
+  var kind = v.kind === 'fat' ? 'fat' : 'sow';
+  var rows = (Array.isArray(v.r) ? v.r : []).slice(0, 80).filter(function(r){ return r && typeof r === 'object'; }).map(function(r){
+    var o = {g:KW_GROUPS.indexOf(r.g) >= 0 ? r.g : 'oth', k:KW_ROW_KINDS.indexOf(r.k) >= 0 ? r.k : 'q',
+             t:str(r.t, 90), u:str(r.u, 24)};
+    if(r.m) o.m = 1;
+    KW_NUMS.forEach(function(f){ if(r[f] !== undefined) o[f] = kwNb(r[f]); });
+    return o;
+  });
+  if(!rows.some(function(r){ return r.m; })){
+    var d = kwDefaults(kind)[0];
+    rows.unshift(d);
+  }
+  return {id:id, kind:kind, name:str(v.name, 60) || 'Cycle', start:/^\d{4}-\d{2}-\d{2}$/.test(v.start || '') ? v.start : todayStr(),
+    roi:Math.max(0, num(v.roi, 15)), cyc:Math.max(0.1, num(v.cyc, kind === 'fat' ? 4 : 2)), sows:Math.max(1, num(v.sows, 1)),
+    age:Math.max(0, num(v.age, KW_SALE_AGE)), mem:Math.max(0, Math.round(num(v.mem, 0))), r:rows, upd:str(v.upd, 30)};
+}
+
+/* ---------------- where the sheets live ---------------- */
+function kwFid(){ return scopeId() || 'admin'; }
+function kwMap(fid){
+  DB.calc = DB.calc || {};
+  return DB.calc[fid] || (DB.calc[fid] = {});
+}
+function kwSheets(kind){
+  var m = (DB.calc || {})[kwFid()] || {};
+  return Object.keys(m).map(function(k){ return m[k]; })
+    .filter(function(s){ return s && s.kind === kind; })
+    .sort(function(a, b){ return a.start < b.start ? 1 : a.start > b.start ? -1 : (a.name < b.name ? 1 : -1); });
+}
+/* the sheet on screen: the one picked, else the newest, else an unsaved draft */
+function kwSheet(kind){
+  kind = kind || KW.kind;
+  var key = kwFid()+':'+kind, list = kwSheets(kind);
+  var cur = KW.cur[key];
+  var hit = cur && list.filter(function(s){ return s.id === cur; })[0];
+  if(hit) return hit;
+  if(list.length){ KW.cur[key] = list[0].id; return list[0]; }
+  var d = KW.draft[key];
+  if(!d){ d = KW.draft[key] = kwNewSheet(kind); }
+  KW.cur[key] = d.id;
+  return d;
+}
+function kwIsDraft(S0){ return !((DB.calc || {})[kwFid()] || {})[S0.id]; }
+
+/* save the sheet: a fresh object each time, so a push that is already on its way
+   does not mark later typing as uploaded */
+function kwCommit(){
+  if(KW.timer){ clearTimeout(KW.timer); KW.timer = null; }
+  var S0 = KW.dirty; if(!S0) return;
+  KW.dirty = null;
+  var fid = KW.dirtyFid || kwFid();
+  var copy = JSON.parse(JSON.stringify(S0));
+  copy.upd = new Date().toISOString();
+  kwMap(fid)[copy.id] = copy;
+  var key = fid+':'+copy.kind;
+  if(KW.draft[key] && KW.draft[key].id === copy.id) delete KW.draft[key];
+  if(fid !== 'admin') markPending(fid, 'c:'+copy.id);
+  saveDB();
+}
+function kwTouch(S0, now){
+  if(KW.dirty && KW.dirty.id !== S0.id) kwCommit();
+  KW.dirty = S0; KW.dirtyFid = kwFid();
+  if(KW.timer) clearTimeout(KW.timer);
+  if(now) kwCommit(); else KW.timer = setTimeout(kwCommit, 700);
+}
+/* edits go to the live object; kwCommit copies it into DB */
+function kwLive(){
+  var S0 = kwSheet();
+  if(KW.dirty && KW.dirty.id === S0.id) return KW.dirty;
+  return S0;
+}
+
+/* ---------------- arithmetic ---------------- */
+function kwFeedBags(r){
+  var d = num(r.d), i = num(r.i), h = num(r.h, 1) || 1, b = num(r.b);
+  return d > 0 && i > 0 && b > 0 ? d*i*h/b : null;
+}
+function kwCycYear(S0){ return S0.kind === 'fat' ? 12 / Math.max(0.1, num(S0.cyc, 4)) : Math.max(0.1, num(S0.cyc, 2)); }
+function kwDep(r, S0){
+  var v = num(r.v), s = num(r.s), y = Math.max(0.1, num(r.y, 1));
+  return Math.max(0, v - s) / y / kwCycYear(S0);
+}
+function kwCalc(S0){
+  var C = {rows:[], g:{sale:0, dir:0, feed:0, oth:0}, auto:false};
+  var feedTot = 0;
+  /* pass 1: everything except the percent rows and a blank selling price */
+  S0.r.forEach(function(r, ix){
+    var o = {uc:null, amt:0, qty:num(r.q)};
+    if(r.k === 'dep'){ o.qty = 1; o.uc = kwDep(r, S0); o.amt = o.uc; }
+    else if(r.k === 'live'){ o.uc = num(r.kg) * num(r.c); o.amt = num(r.q) * o.uc; }
+    else if(r.k !== 'pct'){ o.uc = num(r.c); o.amt = num(r.q) * o.uc; }
+    if(r.g === 'feed') feedTot += o.amt;
+    C.rows[ix] = o;
+  });
+  S0.r.forEach(function(r, ix){
+    if(r.k !== 'pct') return;
+    var o = C.rows[ix]; o.qty = num(r.q); o.uc = feedTot; o.amt = feedTot * num(r.q) / 100;
+  });
+  var mainIx = -1;
+  S0.r.forEach(function(r, ix){ if(r.m && mainIx < 0) mainIx = ix; });
+  var main = mainIx >= 0 ? S0.r[mainIx] : null;
+  S0.r.forEach(function(r, ix){ if(r.g !== 'sale') C.g[r.g] += C.rows[ix].amt; });
+  C.cost = C.g.dir + C.g.feed + C.g.oth;
+  C.feedPct = C.cost > 0 ? C.g.feed / C.cost * 100 : null;
+  C.roi = num(S0.roi);
+  C.cy = kwCycYear(S0);
+
+  if(S0.kind === 'fat'){
+    C.head = main ? num(main.q) : 0;
+    C.kgEach = main ? num(main.kg) : 0;
+    C.kg = C.head * C.kgEach;
+    C.perHead = C.head > 0 ? C.cost / C.head : null;
+    C.perKg = C.kg > 0 ? C.cost / C.kg : null;
+    C.target = C.perKg !== null ? C.perKg * (1 + C.roi/100) : null;
+    C.price = main && main.c !== '' ? num(main.c) : C.target;
+    C.auto = !!main && main.c === '';
+    if(main){ var mo = C.rows[mainIx]; mo.uc = C.kgEach * num(C.price); mo.amt = C.head * mo.uc; mo.est = C.auto; }
+  } else {
+    C.head = main ? num(main.q) : 0;
+    C.perHead = C.head > 0 ? C.cost / C.head : null;
+    C.target = C.perHead !== null ? C.perHead * (1 + C.roi/100) : null;
+    C.price = main && main.c !== '' ? num(main.c) : C.target;
+    C.auto = !!main && main.c === '';
+    if(main){ var mo2 = C.rows[mainIx]; mo2.uc = num(C.price); mo2.amt = C.head * mo2.uc; mo2.est = C.auto; }
+  }
+  S0.r.forEach(function(r, ix){ if(r.g === 'sale') C.g.sale += C.rows[ix].amt; });
+  C.sale = C.g.sale;
+  C.net = C.sale - C.cost;
+  if(S0.kind === 'fat'){
+    C.incKg = C.perKg !== null && C.price !== null ? C.price - C.perKg : null;
+    C.incHead = C.head > 0 ? C.net / C.head : null;
+    C.month = C.net / Math.max(0.1, num(S0.cyc, 4));
+    C.year = C.net * C.cy;
+  } else {
+    C.incHead = C.perHead !== null && C.price !== null ? C.price - C.perHead : null;
+    C.perSow = C.net / Math.max(1, num(S0.sows, 1));
+    C.year = C.net * C.cy;
+    C.month = C.year / 12;
+  }
+  C.mem = Math.max(0, Math.round(num(S0.mem)));
+  C.memYear = C.mem ? C.year / C.mem : null;
+  C.memMonth = C.mem ? C.month / C.mem : null;
+  C.mainIx = mainIx;
+  return C;
+}
+/* production cycle: start → expected sale date */
+function kwCycle(S0){
+  var len = S0.kind === 'fat' ? Math.round(num(S0.cyc, 4) * 30.4) : REPRO.gestation + num(S0.age, KW_SALE_AGE);
+  var sale = addDays(S0.start, len), day = daysBetween(S0.start, todayStr());
+  var stage;
+  if(S0.kind === 'fat') stage = day < 0 ? 'Hindi pa nagsisimula' : day >= len ? 'Panahon na ng benta' : 'Nagpapalaki';
+  else stage = day < 0 ? 'Hindi pa nagsisimula' : day < REPRO.gestation ? 'Buntis ang inahin' :
+               day < len ? 'Nagpapasuso / lumalaki ang biik' : 'Panahon na ng benta ng biik';
+  return {len:len, sale:sale, farrow:S0.kind === 'sow' ? addDays(S0.start, REPRO.gestation) : '',
+    day:day, pct:Math.max(0, Math.min(100, day / len * 100)), stage:stage};
+}
+
+/* ---------------- screen ---------------- */
+function kwInp(ix, f, val, o){
+  o = o || {};
+  var id = 'kw-'+f+'-'+ix;
+  return '<input id="'+id+'" data-r="'+ix+'" data-f="'+f+'"'+(o.cls ? ' class="'+o.cls+'"' : '')+(o.text ? ' type="text"' : ' type="number" inputmode="decimal" step="any" min="0"')+
+    ' value="'+esc(o.text ? val : kwVal(val))+'"'+(o.ph ? ' placeholder="'+esc(o.ph)+'"' : '')+
+    (o.ro ? ' readonly tabindex="-1"' : '')+' aria-label="'+esc(o.aria || f)+'"'+
+    ' oninput="kwIn(this)" onchange="kwIn(this,1)">';
+}
+function kwRowHtml(S0, r, ix, no, C){
+  var o = C.rows[ix], name = r.t || 'Gastos';
+  var h = '<div class="kw-row" id="kwr-'+ix+'">'+
+    '<div class="kw-n">'+no+'</div>'+
+    '<div class="kw-t">'+kwInp(ix, 't', r.t, {text:1, aria:'Particulars', ph:'Pangalan ng gastos'})+'</div>';
+  var qLbl = 'Dami', uLbl = 'Yunit', cLbl = 'Halaga bawat isa';
+  if(r.k === 'dep'){
+    h += '<div class="kw-q"><label class="kw-ml">'+qLbl+'</label><input type="text" value="1" readonly tabindex="-1" aria-label="Dami"></div>'+
+      '<div class="kw-u"><label class="kw-ml">'+uLbl+'</label>'+kwInp(ix, 'u', r.u, {text:1, aria:uLbl})+'</div>'+
+      '<div class="kw-c"><label class="kw-ml">'+cLbl+'</label><input type="text" data-o="uc-'+ix+'" value="'+esc(php(o.uc))+'" readonly tabindex="-1" aria-label="'+cLbl+'"></div>';
+  } else if(r.k === 'pct'){
+    h += '<div class="kw-q"><label class="kw-ml">Porsiyento</label>'+kwInp(ix, 'q', r.q, {aria:'Porsiyento ng pakain', ph:'%'})+'</div>'+
+      '<div class="kw-u"><label class="kw-ml">'+uLbl+'</label><input type="text" value="% ng pakain" readonly tabindex="-1" aria-label="Yunit"></div>'+
+      '<div class="kw-c"><label class="kw-ml">Kabuuang pakain</label><input type="text" data-o="uc-'+ix+'" value="'+esc(php(o.uc))+'" readonly tabindex="-1" aria-label="Kabuuang pakain"></div>';
+  } else if(r.k === 'live'){
+    h += '<div class="kw-q"><label class="kw-ml">Ulo</label>'+kwInp(ix, 'q', r.q, {aria:'Bilang ng ulo'})+'</div>'+
+      '<div class="kw-u"><label class="kw-ml">Kilo bawat ulo</label>'+kwInp(ix, 'kg', r.kg, {aria:'Kilo bawat ulo'})+'</div>'+
+      '<div class="kw-c"><label class="kw-ml">Presyo kada kilo</label>'+kwInp(ix, 'c', r.c, {aria:'Presyo kada kilo', ph:C.target !== null ? 'mga '+Math.ceil(C.target) : ''})+'</div>';
+  } else {
+    h += '<div class="kw-q"><label class="kw-ml">'+qLbl+'</label>'+kwInp(ix, 'q', r.q, {aria:qLbl})+'</div>'+
+      '<div class="kw-u"><label class="kw-ml">'+uLbl+'</label>'+kwInp(ix, 'u', r.u, {text:1, aria:uLbl})+'</div>'+
+      '<div class="kw-c"><label class="kw-ml">'+(r.m ? 'Presyo bawat ulo' : cLbl)+'</label>'+
+        kwInp(ix, 'c', r.c, {aria:r.m ? 'Presyo bawat ulo' : cLbl, ph:r.m && C.target !== null ? 'mga '+Math.ceil(C.target) : '0'})+'</div>';
+  }
+  h += '<div class="kw-a" data-l="Kabuuan" data-o="amt-'+ix+'">'+php(o.amt)+'</div>'+
+    '<div class="kw-x">'+(r.m ? '' : '<button type="button" title="Alisin" aria-label="Alisin ang '+esc(name)+'" onclick="kwDel('+ix+')">×</button>')+'</div>';
+  /* helper lines, the workbook's Days × Daily intake and the spread of big purchases */
+  if(r.k === 'feed'){
+    var bags = kwFeedBags(r);
+    h += '<div class="kw-help"><span>Kuwentahin ang sako:</span>'+
+      '<label>Araw '+kwInp(ix, 'd', r.d === undefined ? '' : r.d, {aria:'Ilang araw'})+'</label>'+
+      '<label>× kilo/araw '+kwInp(ix, 'i', r.i === undefined ? '' : r.i, {aria:'Kain bawat araw, kilo'})+'</label>'+
+      '<label>× ulo '+kwInp(ix, 'h', r.h === undefined ? '' : r.h, {aria:'Ilang ulo', ph:'1'})+'</label>'+
+      '<label>÷ kilo/sako '+kwInp(ix, 'b', r.b === undefined ? '' : r.b, {aria:'Kilo bawat sako', ph:'50'})+'</label>'+
+      '<span class="kw-eq" data-o="bags-'+ix+'">'+(bags !== null ? '= '+f2(bags)+' sako' : '')+'</span></div>';
+  }
+  if(r.k === 'dep'){
+    h += '<div class="kw-help">'+
+      '<label>Biniling halaga ₱ '+kwInp(ix, 'v', r.v, {cls:'kw-w', aria:'Biniling halaga'})+'</label>'+
+      '<label>− halaga sa dulo ₱ '+kwInp(ix, 's', r.s, {cls:'kw-w', aria:'Halaga kapag ibinenta o tinanggal', ph:'0'})+'</label>'+
+      '<label>÷ taon '+kwInp(ix, 'y', r.y, {aria:'Ilang taon gagamitin', ph:'3'})+'</label>'+
+      '<span data-o="cy-'+ix+'">÷ '+f2(kwCycYear(S0))+' cycle bawat taon</span></div>';
+  }
+  if(r.m){
+    h += '<div class="kw-help" data-o="auto-'+ix+'" style="color:var(--amber)'+(C.auto ? '' : ';display:none')+'">Walang presyo: ginamit ang presyong may '+f2(C.roi)+'% tubo. Ilagay ang totoong presyo kapag naibenta na.</div>';
+  }
+  return h+'</div>';
+}
+function f2(n){ return (Math.round(num(n)*100)/100).toLocaleString('en-PH'); }
+
+function kwSheetHtml(){
+  var S0 = kwLive(), C = kwCalc(S0), Y = kwCycle(S0), fat = S0.kind === 'fat';
+  var list = kwSheets(S0.kind), draft = kwIsDraft(S0);
+  var h = '<div class="seg kw-kind no-print" role="group" aria-label="Uri ng kuwenta">'+
+    '<button type="button" aria-pressed="'+(!fat)+'" onclick="kwKind(\'sow\')">Biik (inahin)</button>'+
+    '<button type="button" aria-pressed="'+fat+'" onclick="kwKind(\'fat\')">Palakihin (fatteners)</button></div>';
+
+  /* the cycle */
+  h += '<div class="card"><div class="kw-bar">'+
+    (list.length > 1 || (list.length && draft) ? '<div class="field"><label for="kwPick">Kuwenta</label><select id="kwPick" onchange="kwPick(this.value)">'+
+      (draft ? '<option value="'+S0.id+'" selected>'+esc(S0.name)+' (bago)</option>' : '')+
+      list.map(function(s){ return '<option value="'+s.id+'"'+(s.id === S0.id ? ' selected' : '')+'>'+esc(s.name)+' · '+esc(fmtShort(s.start))+'</option>'; }).join('')+
+      '</select></div>' : '')+
+    '<div class="field"><label for="kwName">Pangalan ng cycle</label><input id="kwName" type="text" maxlength="60" value="'+esc(S0.name)+'" data-s="name" oninput="kwSet(this)" onchange="kwSet(this,1)"></div>'+
+    '<div class="field"><label for="kwStart">'+(fat ? 'Petsa ng pagpasok ng biik' : 'Petsa ng kasta')+'</label><input id="kwStart" type="date" value="'+esc(S0.start)+'" data-s="start" onchange="kwSet(this,1)"></div>'+
+  '</div>'+
+  '<div id="kwCycBox">'+kwCycHtml(S0)+'</div>'+
+  '<div class="kw-set mt">'+
+    '<div class="field"><label for="kwRoi">Gustong tubo (%)</label><input id="kwRoi" type="number" inputmode="decimal" min="0" step="any" value="'+kwVal(S0.roi)+'" data-s="roi" oninput="kwSet(this)" onchange="kwSet(this,1)"></div>'+
+    (fat
+      ? '<div class="field"><label for="kwCyc">Buwan bawat cycle</label><input id="kwCyc" type="number" inputmode="decimal" min="1" step="any" value="'+kwVal(S0.cyc)+'" data-s="cyc" oninput="kwSet(this)" onchange="kwSet(this,1)"><div class="hint">Mula biik hanggang benta</div></div>'
+      : '<div class="field"><label for="kwCyc">Anakan bawat taon</label><input id="kwCyc" type="number" inputmode="decimal" min="1" step="any" value="'+kwVal(S0.cyc)+'" data-s="cyc" oninput="kwSet(this)" onchange="kwSet(this,1)"><div class="hint">Karaniwan ay 2</div></div>'+
+        '<div class="field"><label for="kwSows">Ilang inahin</label><input id="kwSows" type="number" inputmode="numeric" min="1" step="1" value="'+kwVal(S0.sows)+'" data-s="sows" oninput="kwSet(this)" onchange="kwSet(this,1)"></div>'+
+        '<div class="field"><label for="kwAge">Edad ng biik sa benta (araw)</label><input id="kwAge" type="number" inputmode="numeric" min="0" step="1" value="'+kwVal(S0.age)+'" data-s="age" oninput="kwSet(this)" onchange="kwSet(this,1)"></div>')+
+    '<div class="field"><label for="kwMem">Kasapi sa hatian</label><input id="kwMem" type="number" inputmode="numeric" min="0" step="1" value="'+(S0.mem ? S0.mem : '')+'" placeholder="0 = wala" data-s="mem" oninput="kwSet(this)" onchange="kwSet(this,1)"><div class="hint">Para sa samahan o kooperatiba</div></div>'+
+  '</div></div>';
+
+  /* the statement */
+  var no = 0;
+  function rows(g){
+    var out = '';
+    S0.r.forEach(function(r, ix){ if(r.g === g){ no++; out += kwRowHtml(S0, r, ix, no, C); } });
+    return out;
+  }
+  h += '<div class="card mt"><h3 class="card-t" style="margin-bottom:8px">'+(fat ? 'Kuwenta ng palakihin' : 'Kuwenta ng biik')+
+      ' <span class="tiny muted" style="font-family:var(--sans);font-weight:400">— ilagay ang totoong datos habang tumatakbo ang cycle</span></h3>'+
+    '<div class="kw-row kw-head" aria-hidden="true"><div>No.</div><div>Particulars</div><div>Dami</div><div>Yunit</div><div>Halaga bawat isa</div><div style="text-align:right">Kabuuan</div><div></div></div>'+
+    '<div class="kw-sec"><span>1. Benta (gross sales)</span></div>'+rows('sale')+
+    '<div class="kw-add no-print"><button class="btn xs sec" type="button" onclick="kwAdd(\'sale\')">+ Iba pang benta</button></div>'+
+    '<div class="kw-tot"><span>Kabuuang benta</span><span data-o="g-sale">'+php(C.sale)+'</span></div>'+
+    '<div class="kw-sec"><span>2. Gastos (cost of sales)</span></div>'+
+    '<div class="kw-sub-h">Direktang gastos</div>'+rows('dir')+
+    '<div class="kw-add no-print"><button class="btn xs sec" type="button" onclick="kwAdd(\'dir\')">+ Direktang gastos</button></div>'+
+    '<div class="kw-sub-h">Pakain</div>'+rows('feed')+
+    '<div class="kw-add no-print"><button class="btn xs sec" type="button" onclick="kwAdd(\'feed\')">+ Pakain</button></div>'+
+    '<div class="kw-tot"><span>Kabuuang pakain</span><span data-o="g-feed">'+php(C.g.feed)+'</span></div>'+
+    '<div class="kw-sub-h">Iba pang gastos</div>'+rows('oth')+
+    '<div class="kw-add no-print"><button class="btn xs sec" type="button" onclick="kwAdd(\'oth\')">+ Iba pang gastos</button></div>'+
+    '<div class="kw-tot"><span>Kabuuang gastos</span><span data-o="g-cost">'+php(C.cost)+'</span></div>'+
+    '<div class="kw-tot big"><span data-o="net-l">'+(C.net >= 0 ? 'NETONG KITA' : 'LUGI')+' (benta − gastos)</span><span data-o="net" style="color:'+(C.net >= 0 ? 'var(--pine)' : 'var(--red)')+'">'+php(C.net)+'</span></div>'+
+  '</div>';
+
+  h += '<div class="sect"><h2>Tantiyang kita</h2><div id="kwRes" class="kw-res">'+kwResHtml(S0, C)+'</div></div>';
+
+  h += '<div class="row mt no-print">'+
+    '<button class="btn sm" type="button" onclick="kwSaveNow()">I-save</button>'+
+    '<button class="btn sm sec" type="button" onclick="kwCopy()">+ Bagong cycle (kopya nito)</button>'+
+    '<button class="btn sm ghost" type="button" onclick="kwReset()">Ibalik sa simulang halaga</button>'+
+    (draft ? '' : '<button class="btn sm ghost" type="button" style="color:var(--red)" onclick="kwRemove()">Burahin</button>')+
+  '</div>'+
+  '<div class="tiny muted mt" id="kwSaved">'+(draft ? 'Halimbawang halaga mula sa HOG PRODUCTION ASSUMPTION. Palitan ng sariling datos — mase-save ito agad.'
+      : 'Naka-save'+(S0.upd ? ' · '+esc(fmtShort(S0.upd.slice(0, 10))) : '')+(kwFid() === 'admin' ? ' sa phone na ito lang' : ' at kasama sa sync'))+'</div>';
+  return h;
+}
+
+function kwCycHtml(S0){
+  var Y = kwCycle(S0);
+  return '<div class="kw-prog"><span class="nowrap"><b>'+esc(Y.stage)+'</b></span><div class="rank-bar"><i style="width:'+Y.pct.toFixed(0)+'%"></i></div>'+
+    '<span class="nowrap muted">'+(Y.day >= 0 ? 'Araw '+Math.min(Y.day, Y.len)+' ng '+Y.len : Y.len+' araw')+'</span></div>'+
+  '<div class="tiny muted" style="margin-top:4px">'+(S0.kind === 'fat' ? '' : 'Panganganak: '+esc(fmtShort(Y.farrow))+' · ')+
+    'Inaasahang benta: <b>'+esc(fmtShort(Y.sale))+'</b></div>';
+}
+function kwResHtml(S0, C){
+  var fat = S0.kind === 'fat', good = C.net >= 0;
+  function row(t, v, o){
+    o = o || {};
+    return '<tr'+(o.b ? ' class="fs-total"' : '')+'><td>'+(o.ind ? '<span style="padding-left:12px"></span>' : '')+t+'</td>'+
+      '<td class="num'+(o.neg ? ' neg' : '')+'">'+(v === null || v === undefined || (!o.raw && !isFinite(v)) ? '—' : (o.raw ? v : php(v)))+'</td></tr>';
+  }
+  var est = C.auto ? ' <span class="kw-est">tantiya</span>' : '';
+  var h = '<div class="grid g3">'+
+    '<div class="stat"><div class="n">'+php(C.sale, 0)+'</div><div class="l">Kabuuang benta'+est+'</div></div>'+
+    '<div class="stat"><div class="n">'+php(C.cost, 0)+'</div><div class="l">Kabuuang gastos</div></div>'+
+    '<div class="stat '+(good ? "" : "warn")+'"><div class="n">'+php(C.net, 0)+'</div><div class="l">'+(good ? 'Netong kita bawat cycle' : 'Lugi bawat cycle')+'</div></div>'+
+  '</div>';
+  h += '<div class="card mt"><div class="tw"><table class="kvt fs"><tbody>';
+  if(fat){
+    h += '<tr class="fs-h"><td colspan="2">Kada baboy at kada kilo</td></tr>'+
+      row('Baboy na ibinenta', C.head ? f2(C.head)+' ulo · '+f2(C.kg)+' kg' : null, {raw:1, ind:1})+
+      row('Gastos kada baboy', C.perHead, {ind:1})+
+      row('Gastos kada kilo <span class="tiny muted">(presyong walang lugi)</span>', C.perKg, {ind:1})+
+      row('Presyo kada kilo para may '+f2(C.roi)+'% tubo', C.target, {ind:1})+
+      row('Presyo ng benta kada kilo'+est, C.price, {ind:1})+
+      row('Kita kada kilo', C.incKg, {ind:1, neg:C.incKg < 0})+
+      row('Kita kada baboy', C.incHead, {ind:1, neg:C.incHead < 0})+
+      '<tr class="fs-h"><td colspan="2">Tantiyang kita</td></tr>'+
+      row('<b>Bawat cycle</b> <span class="tiny muted">('+f2(S0.cyc)+' buwan)</span>', C.net, {b:1, neg:C.net < 0})+
+      row('Bawat buwan', C.month, {ind:1, neg:C.month < 0})+
+      row('Bawat taon <span class="tiny muted">('+f2(C.cy)+' cycle)</span>', C.year, {ind:1, neg:C.year < 0});
+  } else {
+    h += '<tr class="fs-h"><td colspan="2">Kada biik</td></tr>'+
+      row('Biik na ibinenta', C.head ? f2(C.head)+' biik' : null, {raw:1, ind:1})+
+      row('Gastos kada biik <span class="tiny muted">(presyong walang lugi)</span>', C.perHead, {ind:1})+
+      row('Presyo para may '+f2(C.roi)+'% tubo', C.target, {ind:1})+
+      row('Presyo ng benta kada biik'+est, C.price, {ind:1})+
+      row('Kita kada biik', C.incHead, {ind:1, neg:C.incHead < 0})+
+      '<tr class="fs-h"><td colspan="2">Tantiyang kita</td></tr>'+
+      row('<b>Bawat cycle (anakan)</b>', C.net, {b:1, neg:C.net < 0})+
+      (num(S0.sows) > 1 ? row('Bawat inahin bawat cycle', C.perSow, {ind:1, neg:C.perSow < 0}) : '')+
+      row('Bawat taon <span class="tiny muted">('+f2(C.cy)+' anakan)</span>', C.year, {ind:1, neg:C.year < 0})+
+      row('Bawat buwan', C.month, {ind:1, neg:C.month < 0});
+  }
+  if(C.mem){
+    h += '<tr class="fs-h"><td colspan="2">Hati ng bawat kasapi ('+C.mem+')</td></tr>'+
+      row('Bawat taon', C.memYear, {ind:1, neg:C.memYear < 0})+
+      row('Bawat buwan', C.memMonth, {ind:1, neg:C.memMonth < 0});
+  }
+  h += '<tr class="fs-h"><td colspan="2">Saan napunta ang gastos</td></tr>'+
+    row('Direktang gastos', C.g.dir, {ind:1})+
+    row('Pakain'+(C.feedPct !== null ? ' <span class="tiny muted">('+Math.round(C.feedPct)+'% ng gastos)</span>' : ''), C.g.feed, {ind:1})+
+    row('Iba pang gastos', C.g.oth, {ind:1})+
+  '</tbody></table></div>';
+
+  /* plain words */
+  var unit = fat ? 'kilo ng baboy' : 'biik', per = fat ? C.perKg : C.perHead;
+  if(per){
+    h += '<div class="note '+(good ? 'green' : 'red')+' mt"><strong>Sa madaling salita</strong>'+
+      'Ang bawat '+unit+' ay nagkakahalaga ng <b class="mono">'+php(per)+'</b>. Huwag ibenta nang mas mababa rito. '+
+      'Para may '+f2(C.roi)+'% tubo, ibenta sa <b class="mono">'+php(C.target)+'</b>'+(fat ? ' kada kilo' : '')+'. '+
+      (good ? 'Sa '+(C.auto ? 'presyong iyan' : 'presyong '+php(C.price)+(fat ? ' kada kilo' : ''))+', kikita ka ng mga <b class="mono">'+php(C.net, 0)+'</b> ngayong cycle — mga <b class="mono">'+php(C.month, 0)+'</b> bawat buwan.'
+            : 'Sa presyong '+php(C.price)+(fat ? ' kada kilo' : '')+', <b>lugi</b> ka ng mga <b class="mono">'+php(-C.net, 0)+'</b> ngayong cycle. Bawasan ang gastos (karaniwang pakain ang pinakamalaki) o ibenta sa mas mataas na presyo.')+
+      '</div>';
+  } else {
+    h += '<div class="note mt"><strong>Kulang pa ang datos</strong>Ilagay kung ilang '+(fat ? 'baboy at ilang kilo' : 'biik')+' ang ibebenta para makuwenta ang gastos bawat '+(fat ? 'kilo' : 'biik')+'.</div>';
+  }
+  return h+'</div>';
+}
+
+/* redraw only the figures, not the boxes the farmer is typing in */
+function kwRefresh(){
+  var box = document.getElementById('kwBox'); if(!box) return;
+  var S0 = kwLive(), C = kwCalc(S0);
+  function put(key, txt){ var el = box.querySelector('[data-o="'+key+'"]'); if(!el) return null; if('value' in el && el.tagName === 'INPUT') el.value = txt; else el.textContent = txt; return el; }
+  S0.r.forEach(function(r, ix){
+    var o = C.rows[ix];
+    put('amt-'+ix, php(o.amt));
+    if(r.k === 'dep' || r.k === 'pct') put('uc-'+ix, php(o.uc));
+    if(r.k === 'feed'){ var b = kwFeedBags(r); put('bags-'+ix, b !== null ? '= '+f2(b)+' sako' : ''); }
+    if(r.k === 'dep') put('cy-'+ix, '÷ '+f2(kwCycYear(S0))+' cycle bawat taon');
+    if(r.m){
+      var pin = document.getElementById('kw-c-'+ix);
+      if(pin) pin.placeholder = C.target !== null ? 'mga '+Math.ceil(C.target) : '';
+      var note = box.querySelector('[data-o="auto-'+ix+'"]');
+      if(note) note.style.display = C.auto ? '' : 'none';
+    }
+  });
+  put('g-sale', php(C.sale)); put('g-feed', php(C.g.feed)); put('g-cost', php(C.cost));
+  put('net-l', (C.net >= 0 ? 'NETONG KITA' : 'LUGI')+' (benta − gastos)');
+  var n = put('net', php(C.net)); if(n) n.style.color = C.net >= 0 ? 'var(--pine)' : 'var(--red)';
+  var res = document.getElementById('kwRes'); if(res) res.innerHTML = kwResHtml(S0, C);
+  var cyc = document.getElementById('kwCycBox'); if(cyc) cyc.innerHTML = kwCycHtml(S0);
+}
+function kwRender(){
+  var box = document.getElementById('kwBox'); if(!box) return;
+  box.innerHTML = kwSheetHtml();
+}
+
+/* ---------------- typing ---------------- */
+function kwIn(el, done){
+  var S0 = kwLive(), ix = +el.getAttribute('data-r'), f = el.getAttribute('data-f'), r = S0.r[ix];
+  if(!r) return;
+  if(f === 't' || f === 'u') r[f] = String(el.value).slice(0, f === 't' ? 90 : 24);
+  else r[f] = kwNb(el.value);
+  /* a feed row: Days × kilo/day × heads ÷ kilo per bag fills the bags; typing bags clears the helper */
+  if(r.k === 'feed'){
+    if(f === 'd' || f === 'i' || f === 'h' || f === 'b'){
+      var bags = kwFeedBags(r);
+      if(bags !== null){ r.q = Math.round(bags*10000)/10000; var qi = document.getElementById('kw-q-'+ix); if(qi) qi.value = kwVal(r.q); }
+    } else if(f === 'q' && kwFeedBags(r) !== null){
+      r.d = ''; r.i = '';
+      ['d','i'].forEach(function(k){ var e = document.getElementById('kw-'+k+'-'+ix); if(e) e.value = ''; });
+    }
+  }
+  kwTouch(S0, !!done);
+  kwRefresh();
+}
+function kwSet(el, done){
+  var S0 = kwLive(), k = el.getAttribute('data-s');
+  if(k === 'name') S0.name = String(el.value).slice(0, 60);
+  else if(k === 'start'){ if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)) S0.start = el.value; }
+  else if(k === 'mem') S0.mem = Math.max(0, Math.round(num(el.value)));
+  else if(el.value !== '') S0[k] = Math.max(k === 'roi' || k === 'age' ? 0 : (k === 'sows' ? 1 : 0.1), num(el.value));
+  kwTouch(S0, !!done);
+  kwRefresh();
+}
+function kwSaveNow(){
+  kwTouch(kwLive(), true);
+  kwRender();
+  toast('Na-save ang kuwenta.', 'good');
+}
+function kwKind(k){ kwCommit(); KW.kind = k === 'fat' ? 'fat' : 'sow'; kwRender(); }
+function kwPick(id){ kwCommit(); KW.cur[kwFid()+':'+KW.kind] = id; kwRender(); }
+function kwAdd(g){
+  var S0 = kwLive();
+  var r = g === 'feed' ? {g:'feed', k:'feed', t:'', u:'sako', q:'', c:'', d:'', i:'', h:'', b:50}
+                       : {g:g, k:'q', t:'', u:g === 'sale' ? 'ulo' : 'cycle', q:1, c:''};
+  /* keep the group together: insert after its last row */
+  var at = -1; S0.r.forEach(function(x, i){ if(x.g === g) at = i; });
+  if(at < 0){ var order = KW_GROUPS.indexOf(g); S0.r.forEach(function(x, i){ if(KW_GROUPS.indexOf(x.g) < order) at = i; }); }
+  S0.r.splice(at + 1, 0, r);
+  kwTouch(S0, true);
+  kwRender();
+  var t = document.getElementById('kw-t-'+(at + 1)); if(t) t.focus();
+}
+function kwDel(ix){
+  var S0 = kwLive(), r = S0.r[ix]; if(!r || r.m) return;
+  S0.r.splice(ix, 1);
+  kwTouch(S0, true);
+  kwRender();
+  toast('Inalis: '+(r.t || 'linya')+'.');
+}
+function kwCopy(){
+  kwCommit();
+  var from = kwLive(), S1 = kwNewSheet(from.kind, from);
+  KW.dirty = S1; KW.dirtyFid = kwFid(); kwCommit();
+  KW.cur[kwFid()+':'+S1.kind] = S1.id;
+  kwRender();
+  toast('Bagong cycle: '+S1.name+'. Nakopya ang mga presyo; palitan ang dami habang tumatakbo ang cycle.', 'good', 5000);
+}
+function kwReset(){
+  confirmBox('Ibalik sa simulang halaga',
+    'Papalitan ang lahat ng linya ng kuwentang ito ng halimbawang halaga mula sa HOG PRODUCTION ASSUMPTION.',
+    'Ibalik', function(){
+      var S0 = kwLive();
+      S0.r = kwDefaults(S0.kind);
+      kwTouch(S0, true);
+      kwRender();
+    });
+}
+function kwRemove(){
+  var S0 = kwLive(), fid = kwFid();
+  confirmBox('Burahin ang kuwenta', 'Buburahin ang <b>'+esc(S0.name)+'</b> sa lahat ng phone.', 'Burahin', function(){
+    if(KW.dirty && KW.dirty.id === S0.id){ KW.dirty = null; if(KW.timer){ clearTimeout(KW.timer); KW.timer = null; } }
+    kwMap(fid)[S0.id] = null;
+    if(fid !== 'admin') markPending(fid, 'c:'+S0.id);
+    delete KW.cur[fid+':'+S0.kind];
+    saveDB();
+    kwRender();
+    toast('Nabura ang kuwenta.');
+  });
+}
+
+/* ---------------- print: the sheet as a plain statement ---------------- */
+function kwPrintHtml(){
+  var S0 = kwLive(), C = kwCalc(S0), Y = kwCycle(S0), fat = S0.kind === 'fat', no = 0;
+  function line(r, ix){
+    var o = C.rows[ix]; no++;
+    var q = r.k === 'dep' ? '1' : r.k === 'pct' ? f2(r.q)+'%' : f2(r.q);
+    var u = r.k === 'live' ? 'ulo × '+f2(r.kg)+' kg' : r.k === 'pct' ? 'ng pakain' : (r.u || '');
+    return '<tr><td>'+no+'</td><td>'+esc(r.t)+'</td><td class="num">'+q+'</td><td>'+esc(u)+'</td>'+
+      '<td class="num">'+php(o.uc)+'</td><td class="num">'+php(o.amt)+'</td></tr>';
+  }
+  function grp(g){ var h = ''; S0.r.forEach(function(r, ix){ if(r.g === g) h += line(r, ix); }); return h; }
+  function tot(t, v){ return '<tr class="fs-total"><td></td><td colspan="4"><b>'+t+'</b></td><td class="num"><b>'+php(v)+'</b></td></tr>'; }
+  return '<h2>'+(fat ? 'Kuwenta ng palakihin' : 'Kuwenta ng biik')+' — '+esc(S0.name)+'</h2>'+
+    '<div class="small">'+(fat ? 'Pagpasok ng biik' : 'Kasta')+': '+esc(fmtShort(S0.start))+' · Inaasahang benta: '+esc(fmtShort(Y.sale))+
+      ' · Gustong tubo: '+f2(S0.roi)+'%</div>'+
+    '<div class="tw mt"><table class="fs"><thead><tr><th>No.</th><th>Particulars</th><th class="num">Dami</th><th>Yunit</th><th class="num">Halaga bawat isa</th><th class="num">Kabuuan</th></tr></thead><tbody>'+
+      '<tr class="fs-h"><td colspan="6">1. Benta</td></tr>'+grp('sale')+tot('Kabuuang benta', C.sale)+
+      '<tr class="fs-h"><td colspan="6">2. Gastos</td></tr>'+grp('dir')+grp('feed')+grp('oth')+tot('Kabuuang gastos', C.cost)+
+      tot(C.net >= 0 ? 'NETONG KITA' : 'LUGI', C.net)+
+    '</tbody></table></div>'+
+    '<div class="mt">'+kwResHtml(S0, C)+'</div>';
+}
+
+/* Pagsusuri opens on the calculator; the ledger view keeps the recorded figures */
+var AN_VIEW_KEY = 'alaga_anview_v1';
+function anView(){ var v = ''; try{ v = localStorage.getItem(AN_VIEW_KEY) || ''; }catch(e){} return v === 'ledger' ? 'ledger' : 'calc'; }
+function setAnView(v){
+  if(typeof kwCommit === 'function') kwCommit();
+  try{ localStorage.setItem(AN_VIEW_KEY, v === 'ledger' ? 'ledger' : 'calc'); }catch(e){}
+  renderAnalysis();
+}
+function anViewBar(v){
+  return '<div class="seg no-print" role="group" aria-label="Pagsusuri" style="margin-top:14px">'+
+    '<button type="button" aria-pressed="'+(v === 'calc')+'" onclick="setAnView(\'calc\')">Kuwentahan ng kita</button>'+
+    '<button type="button" aria-pressed="'+(v === 'ledger')+'" onclick="setAnView(\'ledger\')">Talaan at ulat</button></div>';
+}
 function renderAnalysis(){
+  if(anView() === 'calc'){
+    var hc = '';
+    if(isAdmin()) hc += adminScopeBar();
+    hc += '<div class="sect" style="margin-top:16px"><div class="row-b">'+
+      '<div><div class="eyebrow">Benta − gastos = kita</div><h1 style="margin:0">Kuwentahan ng Kita</h1></div>'+
+      '<button class="btn sec no-print" onclick="printAnalysis()">I-print</button></div></div>'+anViewBar('calc')+
+      (isAdmin() && !scopeId() ? '<div class="note blue mb">Pangkalahatang kuwenta: mase-save sa phone na ito lang. Pumili ng isang babuyan sa itaas para sa kuwenta ng babuyang iyon.</div>' : '')+
+      '<div id="kwBox"></div>';
+    document.getElementById('tab-analysis').innerHTML = hc;
+    kwRender();
+    return;
+  }
   ECON_VER++;                         // data may have arrived from another phone
   var sid = scopeId(), P = econPrefs();
   var D = farmBundle(sid);
@@ -4846,7 +5490,7 @@ function renderAnalysis(){
   if(isAdmin()) h += adminScopeBar();
   h += '<div class="sect" style="margin-top:16px"><div class="row-b">'+
     '<div><div class="eyebrow">Kita, gastos, at produksyon</div><h1 style="margin:0">Pagsusuri ng Babuyan</h1></div>'+
-    '<button class="btn sec no-print" onclick="printAnalysis()">I-print</button></div></div>';
+    '<button class="btn sec no-print" onclick="printAnalysis()">I-print</button></div></div>'+anViewBar('ledger');
 
   /* inputs */
   h += '<div class="card mt no-print"><div class="grid g3">'+
@@ -4960,6 +5604,7 @@ function farmBenchmark(P){
 function printAnalysis(){
   var src = document.getElementById('tab-analysis');
   var clone = src.cloneNode(true);
+  if(anView() === 'calc'){ kwCommit(); clone = document.createElement('div'); clone.innerHTML = kwPrintHtml(); }
   Array.prototype.forEach.call(clone.querySelectorAll('.no-print, button'), function(n){ n.parentNode && n.parentNode.removeChild(n); });
   var f = scopeId() ? findFarmer(scopeId()) : null, P = econPrefs();
   document.getElementById('printarea').innerHTML =
@@ -6131,6 +6776,7 @@ function pendingValue(fid, key){
   if(key.charAt(0) === 't'){ var t = taskByKey(name); return t ? (t.done || null) : null; }
   if(key.charAt(0) === 'l'){ var lm = (DB.ledger || {})[fid] || {}; return lm[name] || null; }
   if(key.charAt(0) === 's'){ return schMap(fid)[name] || null; }
+  if(key.charAt(0) === 'c'){ return ((DB.calc || {})[fid] || {})[name] || null; }
   var v = (DB.biosec[fid] || {})[name];
   return v === undefined ? null : v;
 }
@@ -6156,6 +6802,15 @@ function applyState(d){
     for(var sk in d.sched){
       if(!safeId(sk) || pend['s:'+sk]) continue;
       sm[sk] = d.sched[sk] === null ? null : cleanSched(d.sched[sk], sk, fid);
+    }
+  }
+  if(d.calc && typeof d.calc === 'object'){
+    DB.calc = DB.calc || {};
+    var cm = DB.calc[fid] || (DB.calc[fid] = {});
+    for(var ck in d.calc){
+      if(!safeId(ck) || pend['c:'+ck]) continue;
+      if(typeof KW === 'object' && KW.dirty && KW.dirty.id === ck) continue;    // being typed on this phone
+      cm[ck] = d.calc[ck] === null ? null : cleanCalc(d.calc[ck], ck, fid);
     }
   }
   if(d.taskDone && typeof d.taskDone === 'object'){
@@ -6245,7 +6900,7 @@ function cloudPush(){
     if(S.role === 'admin'){ var o = findFarmer(fid); if(!o || !o.uid) return; }
     var keys = Object.keys(pendAll[fid] || {});
     if(!keys.length) return;
-    var sd = {farmerId:fid, updated:stamp}, td = {}, bs = {}, lg = {}, sc = {}, sent = {}, nT = 0, nB = 0, nL = 0, nS = 0;
+    var sd = {farmerId:fid, updated:stamp}, td = {}, bs = {}, lg = {}, sc = {}, cc = {}, sent = {}, nT = 0, nB = 0, nL = 0, nS = 0, nC = 0;
     keys.forEach(function(k){
       var v = pendingValue(fid, k); sent[k] = v;
       var c0 = k.charAt(0);
@@ -6257,12 +6912,14 @@ function cloudPush(){
         lg[k.slice(2)] = w; nL++;
       }
       else if(c0 === 's'){ sc[k.slice(2)] = v; nS++; }
+      else if(c0 === 'c'){ cc[k.slice(2)] = v; nC++; }     // a calculator sheet goes whole
       else { bs[k.slice(2)] = v; nB++; }
     });
     if(nT) sd.taskDone = td;
     if(nB) sd.biosec = bs;
     if(nL) sd.ledger = lg;
     if(nS) sd.sched = sc;
+    if(nC) sd.calc = cc;
     items.push({farmId:fid, col:'state', id:'main', data:sd});
     sentState.push({fid:fid, sent:sent});
   });
@@ -6684,6 +7341,7 @@ function purgeFarmLocal(fid){
   if(DB.biosec) delete DB.biosec[fid];
   if(DB.ledger) delete DB.ledger[fid];
   if(DB.sched) delete DB.sched[fid];
+  if(DB.calc) delete DB.calc[fid];
   if(CLOUD.shadow){
     if(CLOUD.shadow.farmers) delete CLOUD.shadow.farmers[fid];
   }
@@ -6874,6 +7532,14 @@ function doRestore(mergeOnly){
         scOut[fid] = m;
       });
       incoming.sched = scOut;
+      var kcIn = incoming.calc && typeof incoming.calc === 'object' ? incoming.calc : {}, kcOut = {};
+      Object.keys(kcIn).forEach(function(fid){
+        if(!safeId(fid) || !kcIn[fid] || typeof kcIn[fid] !== 'object') return;
+        var m = {};
+        Object.keys(kcIn[fid]).forEach(function(id){ var c = cleanCalc(kcIn[fid][id], id, fid); if(c) m[id] = c; });
+        kcOut[fid] = m;
+      });
+      incoming.calc = kcOut;
     }catch(e){
       return merr('rsErr','Hindi tanggap na backup file. Walang binago.');
     }
@@ -6899,6 +7565,12 @@ function doRestore(mergeOnly){
             var cur = schMap(fid);
             Object.keys(incoming.sched[fid]).forEach(function(id){ if(!(id in cur)) schPut(fid, id, incoming.sched[fid][id]); });
           });
+          Object.keys(incoming.calc).forEach(function(fid){
+            var m = kwMap(fid);
+            Object.keys(incoming.calc[fid]).forEach(function(id){
+              if(!m[id]){ m[id] = incoming.calc[fid][id]; if(fid !== 'admin') markPending(fid, 'c:'+id); added++; }
+            });
+          });
           Object.keys(incoming.ledger).forEach(function(fid){
             var m = ledgerMap(fid);
             Object.keys(incoming.ledger[fid]).forEach(function(id){
@@ -6921,6 +7593,10 @@ function doRestore(mergeOnly){
           });
           Object.keys(DB.sched).forEach(function(fid){
             Object.keys(DB.sched[fid]).forEach(function(id){ markPending(fid, 's:'+id); });
+          });
+          Object.keys(DB.calc || {}).forEach(function(fid){
+            if(fid === 'admin') return;
+            Object.keys(DB.calc[fid]).forEach(function(id){ markPending(fid, 'c:'+id); });
           });
           if(saveDB()){
             toast('Naibalik ang backup.','good');

@@ -296,7 +296,7 @@ test('Front end', 'Typing in the Pagsusuri price box survives a sync from anothe
   const A = await E.open('A'); await signup(A.page, { mobile: '09170000030', pin: '1234' });
   await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null)); await waitSync(A.page);
   const B = await E.open('B'); await login(B.page, '09170000030', '1234'); await waitSync(B.page);
-  await A.page.evaluate(() => showTab('analysis'));
+  await A.page.evaluate(() => { showTab('analysis'); setAnView('ledger'); });
   await A.page.click('#anMkt'); await A.page.keyboard.type('187');
   await B.page.evaluate(() => { var s = mine(DB.sows)[0]; openSowForm(s.id); document.getElementById('swNotes').value = 'x'; saveSow(s.id); });
   await sleep(4000);
@@ -496,7 +496,7 @@ test('Pagsusuri', 'Simple page: no ADG/FCR words, fattening and piglet calculati
   const r = await A.page.evaluate(() => {
     var B = mine(DB.batches)[0];
     openLedgerForm('exp', { w: 'fat', cat: 'feed', bid: B.id }); document.getElementById('lxBags').value = 30; document.getElementById('lxTotal').value = 54000; saveLedger('exp');
-    setEconPref('mkt', 190); showTab('analysis');
+    setEconPref('mkt', 190); showTab('analysis'); setAnView('ledger');
     var t = document.getElementById('tab-analysis').innerText;
     showTab('fatteners'); var bc = document.getElementById('tab-fatteners').innerText;
     var E1 = batchEcon(getBatch(B.id));
@@ -547,6 +547,45 @@ test('Iskedyul', 'Owner sets weaning to day 30 and adds own activities; reminder
   const ok = a.wean === 30 && a.iron === 3 && a.nursery === 33 && a.check === 0 && a.vit === '10,24,38' && a.farm >= 1 && JSON.stringify(a) === JSON.stringify(b);
   rec('Iskedyul', 'Owner sets weaning to day 30 and adds own activities; reminders follow on both phones', ok,
     `A ${JSON.stringify(a)} · B ${JSON.stringify(b)} (want wean 30, iron 3, nursery 33, no day-14 check, vitamins 10,24,38)`);
+});
+
+/* ======================== KUWENTAHAN NG KITA (calculator) ======================== */
+test('Kuwentahan', 'Calculator starts on the workbook figures (piglets and fatteners)', async (E) => {
+  const A = await E.open('A', { viewport: { width: 1280, height: 900 } }); await signup(A.page, { mobile: '09170000060', pin: '1234' });
+  const r = await A.page.evaluate(() => {
+    showTab('analysis');
+    var C = kwCalc(kwSheet('sow')), D = kwCalc(kwSheet('fat'));
+    kwKind('fat'); var t2 = document.getElementById('tab-analysis').innerText; kwKind('sow');
+    var t = document.getElementById('tab-analysis').innerText + ' ' + t2;
+    return { cost: C.cost, per: C.perHead, srp: C.target, mo: C.month, fcost: D.cost, perKg: D.perKg, fmo: D.month,
+      bad: t.match(/\b(ADG|FCR|PSY|ROI|SRP|[Bb]reak-even|[Dd]epreciation)\b/g) || [], saved: Object.keys((DB.calc || {})[S.farmerId] || {}).length };
+  });
+  // FS for SOW: 33,121.98 · 3,312.20 · 3,809.03 · 828.05/month. FS_Fattening (5 heads): ₱159.86/kg, 62.54/cycle ÷ 4 months
+  const ok = Math.abs(r.cost - 33121.98) < 0.01 && Math.abs(r.per - 3312.20) < 0.01 && Math.abs(r.srp - 3809.03) < 0.01 &&
+    Math.abs(r.mo - 828.05) < 0.01 && Math.abs(r.perKg - 159.86) < 0.01 && Math.abs(r.fmo - 15.64) < 0.01 &&
+    r.bad.length === 0 && r.saved === 0 && !A.page.errors.length;
+  rec('Kuwentahan', 'Calculator starts on the workbook figures (piglets and fatteners)', ok,
+    `sow ₱${r.cost.toFixed(2)} / ₱${r.per.toFixed(2)} per piglet / ₱${r.srp.toFixed(2)} / ₱${r.mo.toFixed(2)} a month · fat ₱${r.perKg.toFixed(2)}/kg, ₱${r.fmo.toFixed(2)} a month · words ${JSON.stringify(r.bad)} · saved before any edit: ${r.saved}`);
+});
+
+test('Kuwentahan', 'Typing updates the net income live and the sheet reaches phone B', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000061', pin: '1234' }); await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000061', '1234'); await waitSync(B.page);
+  await A.page.evaluate(() => showTab('analysis'));
+  const ix = await A.page.evaluate(() => kwSheet('sow').r.findIndex((r) => r.m));
+  await A.page.fill('#kw-c-' + ix, '4000');                 // actual price per piglet
+  const live = await A.page.$eval('[data-o="net"]', (e) => e.textContent);
+  // a bag count typed straight in replaces the Days × kilo/day helper
+  const gi = await A.page.evaluate(() => kwSheet('sow').r.findIndex((r) => /Gestating/.test(r.t)));
+  await A.page.fill('#kw-q-' + gi, '5'); await A.page.press('#kw-q-' + gi, 'Tab');
+  await waitSync(A.page, 3500);
+  const b = await B.page.evaluate(() => { showTab('analysis'); var S0 = kwSheet('sow'), C = kwCalc(S0);
+    var g = S0.r.filter((r) => /Gestating/.test(r.t))[0];
+    return { price: C.price, bags: g.q, days: g.d, net: Math.round(C.net * 100) / 100, n: kwSheets('sow').length }; });
+  // sales 10 × 4,000 = 40,000; cost 33,121.98 + 1 extra bag of gestating (1,977) = 35,098.98
+  const ok = /6,878\.02/.test(live) && Math.abs(b.net - 4901.02) < 0.01 && b.price === 4000 && b.bags === 5 && b.days === '' && b.n === 1;
+  rec('Kuwentahan', 'Typing updates the net income live and the sheet reaches phone B', ok,
+    `A showed ${live} after the price; B sees ${JSON.stringify(b)} (want net 4,901.02, price 4000, 5 bags, 1 sheet)`);
 });
 
 (async () => {
