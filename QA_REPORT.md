@@ -106,6 +106,28 @@ Based on the owner's *HOG PRODUCTION ASSUMPTION* workbook (FS for SOW, FS_Fatten
   "report now". Advice after the check is short numbered steps: what to do now, what not to do, when to call
   the vet. No drug doses are given.
 
+## Itala ang gastos + own schedule — added Dec 3, 2026
+
+- One expense form ("Itala ang gastos"). The owner picks where the cost goes, then what it is:
+  - **Palakihin** (a fattening batch): feed, bought piglets, biologics, deaths.
+  - **Buwanang gastos** (monthly, whole farm): labor, electricity, water, transport, biologics, other supplies.
+    Saved under the month and shared across the whole farm.
+  - **Inahin at biik**: feed, biologics, other.
+  - Building and equipment depreciation stays a whole-farm asset entry.
+- Deaths: the owner enters heads and an optional disposal cost. The batch head count goes down. The report shows
+  the "lost investment" (cost so far ÷ starting heads × dead) as information only. It is already inside the
+  costs, so it is not counted twice.
+- Bought piglets entered in the form replace the batch's piglet price, so piglets are not counted twice.
+- Sync fix: a death on one phone and a sale on another phone for the same batch now both lower the head count.
+  This is tested.
+- **Iskedyul ng babuyan** (from Gawain, Gabay or Biik). The owner can:
+  - change the day of each built-in activity (e.g. weaning on day 30, iron on day 2);
+  - turn activities off;
+  - add their own activities to sow, piglet, fattening or whole-farm schedules, with an optional repeat
+    every N days.
+  Heat checks and farrowing are locked. The nursery move follows the weaning day. Reminders update on all phones.
+- **Firestore rules:** `farms/{id}/state/main` must allow the `sched` field as well as `ledger`.
+
 ## Recommendations (not done)
 
 1. Make PINs harder to guess: require 6 digits, enable Firebase App Check, and

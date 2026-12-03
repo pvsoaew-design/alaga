@@ -53,14 +53,14 @@ test('Multi-device', 'Phone A adds an expense while phone B records a sale (same
   const B = await E.open('B'); await login(B.page, '09170000003', '1234'); await waitSync(B.page);
   const id = await A.page.evaluate(() => mine(DB.batches)[0].id);
   await Promise.all([
-    A.page.evaluate((id) => { openEcon(id); document.getElementById('exAmt').value = '5000'; addExpense(id); closeModal(); }, id),
+    A.page.evaluate((id) => { openLedgerForm('exp', { w: 'fat', cat: 'vet', bid: id }); document.getElementById('lxAmt').value = '5000'; saveLedger('exp'); }, id),
     B.page.evaluate((id) => { openEcon(id); document.getElementById('slHead').value = '2'; document.getElementById('slKg').value = '180';
       document.getElementById('slPrice').value = '200'; addSale(id); closeModal(); }, id),
   ]);
   await sleep(5000);
-  const look = (p) => p.evaluate((id) => { var B = getBatch(id); return { exp: (B.exp || []).length, sales: (B.sales || []).length, head: B.head }; }, id);
+  const look = (p) => p.evaluate((id) => { var B = getBatch(id); return { exp: ledgerAll(B.farmerId).filter((e) => e.bid === id).length, sales: (B.sales || []).length, head: B.head }; }, id);
   const a = await look(A.page), b = await look(B.page);
-  const ok = a.exp === 1 && a.sales === 1 && b.exp === 1 && b.sales === 1;
+  const ok = a.exp === 1 && a.sales === 1 && b.exp === 1 && b.sales === 1 && a.head === 8 && b.head === 8;
   rec('Multi-device', 'Phone A adds an expense while phone B records a sale (same batch)', ok, `A ${JSON.stringify(a)}  B ${JSON.stringify(b)} (expected exp:1 sales:1 head:8)`);
 });
 
@@ -123,6 +123,24 @@ test('Multi-device', 'Closing and reopening the app keeps the farmer logged in',
   const fbUser = await p2.evaluate(() => !!localStorage.getItem('__fakeauth') && localStorage.getItem('__fakeauth') !== 'null');
   rec('Multi-device', 'Closing and reopening the app keeps the farmer logged in', inApp,
     inApp ? '' : `login screen shown again (session is per-tab), while the cloud account is still signed in: ${fbUser}`);
+});
+
+test('Multi-device', 'Phone A records a death while phone B records a sale (same batch)', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000046', pin: '1234' });
+  await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 10, '#baKg': 20 }, () => saveBatch(null));
+  await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000046', '1234'); await waitSync(B.page);
+  const id = await A.page.evaluate(() => mine(DB.batches)[0].id);
+  await Promise.all([
+    A.page.evaluate((id) => { openLedgerForm('exp', { w: 'fat', cat: 'dead', bid: id }); document.getElementById('lxHead').value = '1'; saveLedger('exp'); }, id),
+    B.page.evaluate((id) => { openEcon(id); document.getElementById('slHead').value = '2'; document.getElementById('slKg').value = '180';
+      document.getElementById('slPrice').value = '200'; addSale(id); closeModal(); }, id),
+  ]);
+  await sleep(5000);
+  const look = (p) => p.evaluate((id) => { var B = getBatch(id); return { head: B.head, headStart: B.headStart, sales: (B.sales || []).length }; }, id);
+  const a = await look(A.page), b = await look(B.page);
+  rec('Multi-device', 'Phone A records a death while phone B records a sale (same batch)', a.head === 7 && b.head === 7 && a.headStart === 10,
+    `A ${JSON.stringify(a)}  B ${JSON.stringify(b)} (expected head 7 of 10)`);
 });
 
 /* ======================== SECURITY ======================== */
@@ -316,11 +334,11 @@ test('Pagsusuri', 'Expense entered on phone A shows on phone B; a delete on B re
   const A = await E.open('A'); await signup(A.page, { mobile: '09170000041', pin: '1234' });
   await waitSync(A.page);
   const B = await E.open('B'); await login(B.page, '09170000041', '1234'); await waitSync(B.page);
-  await modal(A.page, () => { showTab('analysis'); openLedgerForm('exp'); }, { '#lxCat': 'elec', '#lxAmt': '1850' }, () => saveLedger('exp'));
+  await modal(A.page, () => { showTab('analysis'); openLedgerForm('exp', { w: 'month', cat: 'elec' }); }, { '#lxAmt': '1850' }, () => saveLedger('exp'));
   // both phones add at the same moment
   await Promise.all([
-    modal(A.page, () => openLedgerForm('exp'), { '#lxCat': 'water', '#lxAmt': '400' }, () => saveLedger('exp')),
-    modal(B.page, () => openLedgerForm('exp'), { '#lxCat': 'labor', '#lxAmt': '3000' }, () => saveLedger('exp')),
+    modal(A.page, () => openLedgerForm('exp', { w: 'month', cat: 'water' }), { '#lxAmt': '400' }, () => saveLedger('exp')),
+    modal(B.page, () => openLedgerForm('exp', { w: 'month', cat: 'labor' }), { '#lxAmt': '3000' }, () => saveLedger('exp')),
   ]);
   await waitSync(A.page, 4000); await waitSync(B.page, 1500);
   const sumOf = (pg) => pg.evaluate(() => ledgerAll(S.farmerId).reduce((t, e) => t + e.amt, 0));
@@ -417,6 +435,76 @@ test('Kalusugan', 'Symptom check ranks diseases for the right age group', async 
   const ok = r.biik.indexOf('ped') >= 0 && r.urg === 'report' && r.palaki.some((x) => ['pneumonia', 'app', 'flu', 'prrs'].indexOf(x) >= 0);
   rec('Kalusugan', 'Symptom check ranks diseases for the right age group', ok,
     `piglets with watery scours: ${r.biik.join(', ')} · growers with cough: ${r.palaki.join(', ')} · ASF-like signs: ${JSON.stringify(r.urg).slice(0, 40)}`);
+});
+
+test('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death), monthly, building', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000047', pin: '1234' });
+  await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 10, '#baKg': 20 }, () => saveBatch(null));
+  const r = await A.page.evaluate(() => {
+    var B = mine(DB.batches)[0], fid = S.farmerId;
+    function exp(w, cat, f){ openLedgerForm('exp', { w: w, cat: cat, bid: B.id }); for (var k in f) document.getElementById(k).value = f[k]; saveLedger('exp'); }
+    var ym = todayStr().slice(0, 7);
+    exp('fat', 'feed', { lxBags: 4, lxPrice: 2100 });
+    exp('fat', 'piglet', { lxHead: 10, lxEach: 4000 });
+    exp('fat', 'vet', { lxAmt: 800 });
+    exp('fat', 'dead', { lxHead: 1, lxAmt: 150 });
+    exp('month', 'elec', { lxMonth: ym, lxAmt: 1900 });
+    exp('month', 'labor', { lxMonth: ym, lxAmt: 3000 });
+    openLedgerForm('asset'); document.getElementById('lxCat').value = 'building'; document.getElementById('lxValue').value = '30000'; saveLedger('asset');
+    var all = ledgerAll(fid), E1 = batchEcon(getBatch(B.id));
+    var month = all.filter((e) => e.mo);
+    var headAfter = getBatch(B.id).head;
+    var dead = all.filter((e) => e.cat === 'dead')[0];
+    window.confirmBox = function (t, m, ok, cb) { cb(); };
+    delLedger(fid, dead.id);
+    return { n: all.length, head: headAfter, headBack: getBatch(B.id).head, piglet: E1.cost.piglet, feedKg: E1.feedUsed,
+      lost: E1.lost, deadLoss: Math.round(E1.deadLoss), monthAll: month.every((e) => e.unit === 'all' && e.date.slice(0, 7) === ym),
+      bldg: all.filter((e) => e.k === 'asset')[0].unit };
+  });
+  const ok = r.n === 7 && r.head === 9 && r.headBack === 10 && r.piglet === 40000 && r.lost === 1 && r.deadLoss > 4000 && r.monthAll && r.bldg === 'all';
+  rec('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death), monthly, building', ok,
+    `${r.n} entries · head ${r.head} after 1 death, ${r.headBack} after deleting it · piglets ₱${r.piglet} · lost investment ₱${r.deadLoss} · monthly → whole farm: ${r.monthAll} · building → ${r.bldg}`);
+});
+
+test('Iskedyul', 'Owner sets weaning to day 30 and adds own activities; reminders follow on both phones', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000048', pin: '1234' });
+  await farmWithSow(A.page, 20);
+  await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 10, '#baKg': 20 }, () => saveBatch(null));
+  await A.page.evaluate(() => {
+    var fid = S.farmerId, s0 = mine(DB.sows)[0];
+    DB.litters.push({ id: 'L1', farmerId: fid, sowId: s0.id, farrowDate: addDays(todayStr(), -5), alive: 10, active: true }); saveDB();
+    openSchedule('pig');
+    document.getElementById('sc_off_pig_5').value = '30';      // wean
+    document.getElementById('sc_off_pig_1').value = '3';       // iron
+    document.getElementById('sc_on_pig_4').checked = false;    // no day-14 check
+    schSetGrp('fat'); schAdd();
+    var id = Object.keys(SCH.items).filter((k) => SCH.items[k].custom)[0];
+    document.getElementById('sc_t_' + id).value = 'Bitamina sa tubig';
+    document.getElementById('sc_off_' + id).value = '10';
+    document.getElementById('sc_rep_' + id).value = '14';
+    document.getElementById('sc_n_' + id).value = '3';
+    schSetGrp('farm'); schAdd();
+    var id2 = Object.keys(SCH.items).filter((k) => SCH.items[k].custom && SCH.items[k].grp === 'farm')[0];
+    document.getElementById('sc_t_' + id2).value = 'Disinfect ng kulungan';
+    document.getElementById('sc_rep_' + id2).value = '7';
+    saveSchedule();
+  });
+  await waitSync(A.page, 3000);
+  const look = (p) => p.evaluate(() => {
+    var T = myTasks(), f = (re) => T.filter((t) => re.test(t.title));
+    var L = DB.litters.filter((l) => l.id === 'L1')[0];
+    var wean = f(/Pagwawalay/)[0], iron = f(/Iron/)[0], nurs = f(/nursery/)[0];
+    return { wean: wean && daysBetween(L.farrowDate, wean.due), iron: iron && daysBetween(L.farrowDate, iron.due),
+      nursery: nurs && daysBetween(L.farrowDate, nurs.due), check: f(/Timbangin at suriin/).length,
+      vit: f(/Bitamina sa tubig/).map((t) => daysBetween(mine(DB.batches)[0].start, t.due)).sort((a, b) => a - b).join(','),
+      farm: f(/Disinfect ng kulungan/).length };
+  });
+  const a = await look(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000048', '1234'); await waitSync(B.page, 3500);
+  const b = await look(B.page);
+  const ok = a.wean === 30 && a.iron === 3 && a.nursery === 33 && a.check === 0 && a.vit === '10,24,38' && a.farm >= 1 && JSON.stringify(a) === JSON.stringify(b);
+  rec('Iskedyul', 'Owner sets weaning to day 30 and adds own activities; reminders follow on both phones', ok,
+    `A ${JSON.stringify(a)} · B ${JSON.stringify(b)} (want wean 30, iron 3, nursery 33, no day-14 check, vitamins 10,24,38)`);
 });
 
 (async () => {
