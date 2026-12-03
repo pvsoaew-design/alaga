@@ -109,7 +109,10 @@ Based on the owner's *HOG PRODUCTION ASSUMPTION* workbook (FS for SOW, FS_Fatten
 ## Itala ang gastos + own schedule — added Dec 3, 2026
 
 - One expense form ("Itala ang gastos"). The owner picks where the cost goes, then what it is:
-  - **Palakihin** (a fattening batch): feed, bought piglets, biologics, deaths.
+  - **Palakihin** (a fattening batch): feed, bought piglets, biologics, deaths. Feed is one total per
+    cycle (all bags and the total paid, not split into starter/grower/finisher); price per bag and per kg
+    are worked out for the owner.
+  - Every box has a short guide under it saying what to enter.
   - **Buwanang gastos** (monthly, whole farm): labor, electricity, water, transport, biologics, other supplies.
     Saved under the month and shared across the whole farm.
   - **Inahin at biik**: feed, biologics, other.

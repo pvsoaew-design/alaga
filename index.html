@@ -4278,7 +4278,7 @@ function lxIncToggle(){
 /* keep what was typed when the owner switches "where" or "what" */
 function lxKeep(){
   var o = {};
-  ['lxDate','lxMonth','lxBags','lxKgBag','lxPrice','lxAmt','lxHead','lxEach','lxNote','lxFeed','lxBid'].forEach(function(id){
+  ['lxDate','lxMonth','lxBags','lxKgBag','lxTotal','lxAmt','lxHead','lxEach','lxNote','lxBid'].forEach(function(id){
     var e = document.getElementById(id); if(e) o[id] = e.value;
   });
   return o;
@@ -4316,46 +4316,60 @@ function lxRender(keep){
       '<div class="field"><label for="lxBid">Batch</label><select id="lxBid">'+
         mine(DB.batches).filter(function(B){ return B.active !== false && (num(B.head) > 0 || B.id === bsel); }).map(function(B){
           return '<option value="'+esc(B.id)+'"'+(B.id === bsel ? ' selected' : '')+'>'+esc(B.name)+' ('+num(B.head)+' ulo)</option>';
-        }).join('')+'</select></div>'+
-      '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'"></div>'+
+        }).join('')+'</select><div class="hint">Aling grupo ng baboy ang pinagkagastusan</div></div>'+
+      '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'">'+
+        '<div class="hint">'+(c === 'feed' ? 'Petsa ng huling bili' : c === 'dead' ? 'Araw na namatay' : 'Araw na binayaran')+'</div></div>'+
     '</div>';
   } else if(w === 'month'){
     h += '<div class="field"><label for="lxMonth">Buwan</label><input id="lxMonth" type="month" max="'+curYM()+'" value="'+v('lxMonth', curYM())+'">'+
-      '<div class="hint">Gastos ng buong babuyan sa buwang ito. Hinahati sa inahin at palakihin ayon sa pakain.</div></div>';
+      '<div class="hint">Piliin ang buwan ng bill. Gastos ito ng buong babuyan; hinahati sa inahin at palakihin ayon sa pakain.</div></div>';
   } else {
-    h += '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'"></div>';
+    h += '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'">'+
+      '<div class="hint">'+(c === 'feed' ? 'Petsa ng huling bili' : 'Araw na binayaran')+'</div></div>';
   }
 
   if(c === 'feed'){
-    h += '<div class="field"><label for="lxFeed">Uri ng pakain</label><select id="lxFeed">'+
-        LX_FEEDS.map(function(f){ return '<option value="'+f[0]+'"'+((keep.lxFeed || (w === 'sow' ? 'gestating' : 'grower')) === f[0] ? ' selected' : '')+'>'+esc(f[1])+'</option>'; }).join('')+'</select></div>'+
+    h += '<div class="note" style="margin-bottom:12px"><b>Isang kabuuan lang.</b> '+
+        (w === 'fat' ? 'Pagsamahin ang lahat ng pakain ng batch na ito (starter, grower, finisher) mula umpisa hanggang ngayon.'
+         : w === 'sow' ? 'Pagsamahin ang lahat ng pakain ng inahin at biik sa isang cycle (buntis hanggang awat).'
+         : 'Pagsamahin ang lahat ng pakaing nabili.')+
+        ' Kung may bibilhin pa, idagdag na lang ulit.</div>'+
       '<div class="f3">'+
-        '<div class="field"><label for="lxBags">Ilang sako</label><input id="lxBags" type="number" min="0" step="0.5" inputmode="decimal" value="'+v('lxBags')+'" oninput="lxCalc()"></div>'+
-        '<div class="field"><label for="lxKgBag">Kg kada sako</label><input id="lxKgBag" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxKgBag', 50)+'" oninput="lxCalc()"></div>'+
-        '<div class="field"><label for="lxPrice">Presyo kada sako (₱)</label><input id="lxPrice" type="number" min="0" step="1" inputmode="decimal" value="'+v('lxPrice')+'" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxBags">Ilang sako lahat</label><input id="lxBags" type="number" min="0" step="0.5" inputmode="decimal" value="'+v('lxBags')+'" oninput="lxCalc()" placeholder="Hal. 30">'+
+          '<div class="hint">Bilang ng lahat ng sakong nabili</div></div>'+
+        '<div class="field"><label for="lxKgBag">Kg kada sako</label><input id="lxKgBag" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxKgBag', 50)+'" oninput="lxCalc()">'+
+          '<div class="hint">Karaniwan 50 kg; tingnan ang sako</div></div>'+
+        '<div class="field"><label for="lxTotal">Kabuuang bayad (₱)</label><input id="lxTotal" type="number" min="0" step="1" inputmode="decimal" value="'+v('lxTotal')+'" oninput="lxCalc()" placeholder="Hal. 54000">'+
+          '<div class="hint">Lahat ng ibinayad sa pakain; tingnan ang resibo</div></div>'+
       '</div>'+
-      '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang bilang ng sako at presyo.</div>'+
-      (w === 'fat' ? '<div class="hint" style="margin:-6px 0 12px">Pumapasok ito sa FCR ng batch.</div>' : '');
+      '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang bilang ng sako at ang kabuuang bayad.</div>'+
+      (w === 'fat' ? '<div class="hint" style="margin:-6px 0 12px">Ginagamit ito sa FCR ng batch (ilang kg pakain kada kg na timbang).</div>' : '');
   } else if(c === 'piglet'){
     h += '<div class="f2">'+
-        '<div class="field"><label for="lxHead">Ilang biik</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxHead')+'" oninput="lxCalc()"></div>'+
-        '<div class="field"><label for="lxEach">Presyo kada biik (₱)</label><input id="lxEach" type="number" min="0" step="50" inputmode="decimal" value="'+v('lxEach')+'" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxHead">Ilang biik</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxHead')+'" oninput="lxCalc()" placeholder="Hal. 10"><div class="hint">Bilang ng biik na binili</div></div>'+
+        '<div class="field"><label for="lxEach">Presyo kada biik (₱)</label><input id="lxEach" type="number" min="0" step="50" inputmode="decimal" value="'+v('lxEach')+'" oninput="lxCalc()" placeholder="Hal. 4500"><div class="hint">Presyo ng isang biik</div></div>'+
       '</div>'+
       '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang bilang at presyo.</div>';
   } else if(c === 'dead'){
     h += '<div class="f2">'+
-        '<div class="field"><label for="lxHead">Ilang ulo ang namatay</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxHead')+'" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxHead">Ilang ulo ang namatay</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxHead')+'" oninput="lxCalc()" placeholder="Hal. 1"><div class="hint">Bibilangin ito para mabawasan ang ulo sa batch</div></div>'+
         '<div class="field"><label for="lxAmt">Gastos sa paglibing (₱)</label><input id="lxAmt" type="number" min="0" step="1" inputmode="decimal" value="'+v('lxAmt')+'" placeholder="0">'+
           '<div class="hint">Opsyonal: hukay, apog, disinfectant</div></div>'+
       '</div>'+
       '<div class="note red" id="lxOut" style="margin-bottom:14px">Ilagay kung ilang ulo.</div>';
   } else {
-    h += '<div class="field"><label for="lxAmt">Halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01" inputmode="decimal" value="'+v('lxAmt')+'"></div>';
+    var ah = {vet:'Kabuuang halaga ng bakuna, gamot at bitamina', elec:'Halaga sa bill ng kuryente ngayong buwan',
+              water:'Halaga sa bill ng tubig ngayong buwan', labor:'Kabuuang sahod na ibinayad ngayong buwan',
+              trans:'Pamasahe, gasolina o arkila ng sasakyan', ess:'Disinfectant, sabon at iba pang gamit',
+              other:'Halaga ng iba pang gastos'}[c] || 'Kabuuang halaga';
+    h += '<div class="field"><label for="lxAmt">Halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01" inputmode="decimal" value="'+v('lxAmt')+'" placeholder="Hal. 1500">'+
+      '<div class="hint">'+esc(ah)+'</div></div>';
   }
   var ph = {feed:'Hal. Agrivet ni Juan', piglet:'Hal. galing kay Mang Ben', vet:'Hal. bakuna sa hog cholera, vitamins',
             dead:'Sanhi, hal. pagtatae, naipit', elec:'Hal. Meralco / kooperatiba', water:'Hal. bayad sa tubig',
             labor:'Hal. sahod ni Pedro', trans:'Hal. arkila ng sasakyan', ess:'Hal. disinfectant, sabon'}[c] || '';
-  h += '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200" value="'+v('lxNote')+'" placeholder="'+esc(ph)+'"></div>';
+  h += '<div class="field"><label for="lxNote">Tala (opsyonal)</label><input id="lxNote" type="text" maxlength="200" value="'+v('lxNote')+'" placeholder="'+esc(ph)+'">'+
+    '<div class="hint">Maikling paalala para sa sarili; pwedeng iwanang blangko</div></div>';
   h += '</div><div class="err" id="lxErr"></div>';
   box.innerHTML = h;
   var bsel2 = document.getElementById('lxBid'); if(bsel2) bsel2.onchange = lxCalc;
@@ -4365,10 +4379,10 @@ function lxCalc(){
   var o = document.getElementById('lxOut');
   var c = document.getElementById('lxForm') ? LXF.cat : mval('lxCat');
   if(c === 'feed' && o){
-    var bags = num(mval('lxBags')), kgb = num(mval('lxKgBag'), 50), pr = num(mval('lxPrice'));
-    o.innerHTML = bags > 0 && pr > 0
-      ? '<strong>'+php(bags*pr)+'</strong>'+f1(bags*kgb)+' kg pakain · '+php(pr/Math.max(kgb,1))+' kada kilo'
-      : 'Ilagay ang bilang ng sako at presyo.';
+    var bags = num(mval('lxBags')), kgb = num(mval('lxKgBag'), 50), tot = num(mval('lxTotal'));
+    o.innerHTML = bags > 0 && tot > 0
+      ? '<strong>'+php(tot)+' para sa '+f1(bags*kgb)+' kg pakain</strong>'+php(tot/bags)+' kada sako · '+php(tot/Math.max(bags*kgb,1))+' kada kilo'
+      : 'Ilagay ang bilang ng sako at ang kabuuang bayad.';
   } else if(c === 'piglet' && o){
     var n = num(mval('lxHead')), e = num(mval('lxEach'));
     o.innerHTML = n > 0 && e > 0 ? '<strong>'+php(n*e)+'</strong>'+n+' biik × '+php(e) : 'Ilagay ang bilang at presyo.';
@@ -4411,12 +4425,12 @@ function saveLedger(kind){
       if(e.date < B.start) return merr('lxErr','Mas maaga ang petsa sa simula ng batch ('+fmtShort(B.start)+').');
     }
     if(cat === 'feed'){
-      e.feed = mval('lxFeed'); e.bags = num(mval('lxBags')); e.kgBag = num(mval('lxKgBag'), 50);
-      var pr = num(mval('lxPrice'));
-      if(e.bags <= 0) return merr('lxErr','Ilagay kung ilang sako.');
-      if(pr <= 0) return merr('lxErr','Ilagay ang presyo kada sako.');
+      e.feed = ''; e.bags = num(mval('lxBags')); e.kgBag = num(mval('lxKgBag'), 50);
+      var tot = num(mval('lxTotal'));
+      if(e.bags <= 0) return merr('lxErr','Ilagay kung ilang sako lahat.');
+      if(tot <= 0) return merr('lxErr','Ilagay ang kabuuang bayad sa pakain.');
       if(e.kgBag <= 0 || e.kgBag > 100) return merr('lxErr','Suriin ang kg kada sako.');
-      e.kg = e.bags * e.kgBag; e.amt = Math.round(e.bags * pr * 100)/100;
+      e.kg = e.bags * e.kgBag; e.amt = Math.round(tot * 100)/100;
     } else if(cat === 'piglet'){
       e.head = num(mval('lxHead')); var each = num(mval('lxEach'));
       if(e.head < 1) return merr('lxErr','Ilagay kung ilang biik.');

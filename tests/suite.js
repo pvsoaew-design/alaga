@@ -444,7 +444,8 @@ test('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death)
     var B = mine(DB.batches)[0], fid = S.farmerId;
     function exp(w, cat, f){ openLedgerForm('exp', { w: w, cat: cat, bid: B.id }); for (var k in f) document.getElementById(k).value = f[k]; saveLedger('exp'); }
     var ym = todayStr().slice(0, 7);
-    exp('fat', 'feed', { lxBags: 4, lxPrice: 2100 });
+    exp('fat', 'feed', { lxBags: 30, lxTotal: 54000 });
+    var feedE = ledgerAll(fid).filter((e) => e.cat === 'feed')[0];
     exp('fat', 'piglet', { lxHead: 10, lxEach: 4000 });
     exp('fat', 'vet', { lxAmt: 800 });
     exp('fat', 'dead', { lxHead: 1, lxAmt: 150 });
@@ -459,11 +460,11 @@ test('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death)
     delLedger(fid, dead.id);
     return { n: all.length, head: headAfter, headBack: getBatch(B.id).head, piglet: E1.cost.piglet, feedKg: E1.feedUsed,
       lost: E1.lost, deadLoss: Math.round(E1.deadLoss), monthAll: month.every((e) => e.unit === 'all' && e.date.slice(0, 7) === ym),
-      bldg: all.filter((e) => e.k === 'asset')[0].unit };
+      bldg: all.filter((e) => e.k === 'asset')[0].unit, feed: [feedE.amt, feedE.kg] };
   });
-  const ok = r.n === 7 && r.head === 9 && r.headBack === 10 && r.piglet === 40000 && r.lost === 1 && r.deadLoss > 4000 && r.monthAll && r.bldg === 'all';
+  const ok = r.n === 7 && r.head === 9 && r.headBack === 10 && r.piglet === 40000 && r.lost === 1 && r.deadLoss > 4000 && r.monthAll && r.bldg === 'all' && r.feed[0] === 54000 && r.feed[1] === 1500;
   rec('Pagsusuri', 'One expense form: fattening (feed, piglets, biologics, death), monthly, building', ok,
-    `${r.n} entries · head ${r.head} after 1 death, ${r.headBack} after deleting it · piglets ₱${r.piglet} · lost investment ₱${r.deadLoss} · monthly → whole farm: ${r.monthAll} · building → ${r.bldg}`);
+    `${r.n} entries · head ${r.head} after 1 death, ${r.headBack} after deleting it · piglets ₱${r.piglet} · lost investment ₱${r.deadLoss} · monthly → whole farm: ${r.monthAll} · building → ${r.bldg} · feed total ₱${r.feed[0]} for ${r.feed[1]} kg`);
 });
 
 test('Iskedyul', 'Owner sets weaning to day 30 and adds own activities; reminders follow on both phones', async (E) => {
