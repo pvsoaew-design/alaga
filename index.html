@@ -291,7 +291,8 @@ table.kvt td.num{white-space:nowrap}
 .acc-h{width:100%;background:none;border:0;padding:13px 14px;text-align:left;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .acc-h:hover{background:#FAFBF7}
 .acc-t{font-weight:700;font-size:15px}
-.acc-s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.acc-s{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.acc-h .acc-t{display:block}
 .acc-b{padding:0 14px 14px;border-top:1px solid var(--line2);font-size:14px}
 .acc-b h4{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin:14px 0 5px}
 .acc-b ul{margin:0;padding-left:19px}
@@ -505,6 +506,72 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pine);bo
 @media (prefers-reduced-motion:reduce){
   .page-in,.page-in .card,.page-in .stat,.modal,.scrim,.toast,.login-card{animation:none !important}
 }
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.chip[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#fff}
+.dz-sect{font-size:15px;margin:18px 0 8px}
+.dz-tags{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 4px}
+ol.steps{margin:0;padding-left:22px;font-size:14.5px;font-weight:600}
+.acc-b h4,.sx-card h4{margin:14px 0 6px}
+ol.steps li{margin-bottom:6px;padding-left:2px}
+ul.dont{margin:0;padding-left:19px;font-size:14px;color:var(--red)}
+ul.dont li{margin-bottom:4px}
+
+/* ---------- Pagsusuri: ledger, charts, statements, advice ---------- */
+.cards-flat>.card{margin-top:0}
+@media(min-width:760px){.g4x{grid-template-columns:repeat(4,1fr)}}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:520px){.f3{grid-template-columns:1fr 1fr}}
+.viz{width:100%;height:auto;display:block;margin-top:6px;touch-action:pan-y}
+.viz-grid{stroke:#E6EAE5;stroke-width:1}
+.viz-grid.base{stroke:#B9C2BA}
+.viz-ax{font-size:11px;fill:#6E7A70;font-family:inherit}
+.viz-cost{fill:#f47230;background:#f47230}
+.viz-rev{fill:#257de0;background:#257de0}
+.viz-hit{fill:transparent;cursor:pointer}
+.viz-hit:hover{fill:rgba(30,90,63,.06)}
+.viz-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink,#1d2620)}
+.viz-legend span{display:inline-flex;align-items:center;gap:6px}
+.viz-legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+.viz-tip{position:fixed;z-index:9999;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:#18231c;color:#fff;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:8px;
+  box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:240px}
+.flow{display:flex;flex-direction:column}
+.flow-row{display:grid;grid-template-columns:minmax(110px,32%) 1fr auto;align-items:center;gap:4px 10px;padding:4px 0;cursor:default}
+.flow-l b{display:block;font-size:14px}
+.flow-l span{display:block;font-size:11.5px;color:var(--muted)}
+.flow-bar{height:16px;background:var(--line2);border-radius:4px;overflow:hidden}
+.flow-bar i{display:block;height:100%;background:var(--pine);border-radius:0 4px 4px 0}
+.flow-n{font-weight:700;font-size:15px;min-width:36px;text-align:right}
+.flow-loss{grid-column:2 / 4;font-size:12px;color:var(--red);font-weight:600}
+.flow-arrow{color:#B9C2BA;font-size:12px;line-height:1;padding-left:calc(min(110px,32%) + 10px)}
+.rank{display:flex;flex-direction:column;gap:6px}
+.rank-row{display:grid;grid-template-columns:minmax(110px,36%) 1fr auto;align-items:center;gap:10px}
+.rank-l{font-size:13.5px}
+.rank-bar{height:14px;background:var(--line2);border-radius:4px;overflow:hidden}
+.rank-bar i{display:block;height:100%;background:var(--pine);border-radius:0 4px 4px 0}
+.rank-v{font-size:13px;text-align:right;white-space:nowrap}
+@media(max-width:520px){
+  .rank-row{grid-template-columns:1fr auto}.rank-bar{grid-column:1 / 3;grid-row:2}
+  .flow-row{grid-template-columns:1fr auto}.flow-bar{grid-column:1 / 3;grid-row:2}.flow-loss{grid-column:1 / 3}
+  .flow-arrow{padding-left:4px}
+}
+table.fs td{padding-top:6px;padding-bottom:6px}
+table.fs tr.fs-h td{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-top:14px;border-bottom:1px solid var(--line)}
+table.fs tr.fs-total td{border-top:1px solid var(--line)}
+td.neg{color:var(--red)}
+.reco{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2)}
+.reco:last-of-type{border-bottom:0}
+.reco-i{flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff}
+.reco-red .reco-i{background:var(--red)}
+.reco-amber .reco-i{background:var(--amber)}
+.reco-info .reco-i{background:var(--blue)}
+.reco-green .reco-i{background:var(--pine)}
+.reco-t{font-weight:700;font-size:15px;line-height:1.35}
+.reco-s{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}
+.reco-s li{margin:2px 0}
+@media print{.viz-tip{display:none}}
 </style>
 </head>
 <body>
@@ -802,80 +869,499 @@ var FEED_TABLE = [
 var DEFAULT_ADG = 650;      // gramo kada araw (hybrid target)
 var MARKET_WEIGHT = 90;     // kilo
 
-/* ---------- disease library ---------- */
-var DISEASES = [
-  {id:'asf', n:'African Swine Fever (ASF)', tl:'"ASF" / Peste', sev:'critical',
-   s:['Biglaang pagkamatay ng maraming baboy','Mataas na lagnat, ayaw kumain, hindi makatayo','Namumulang balat sa tenga, tiyan, at hita','Pagsusuka, pagtatae na minsan may dugo','Pagkalaglag ng bata sa buntis na inahin'],
-   c:'Virus. Kumakalat sa hilaw o lutong karne ng baboy, sasakyan, gamit, damit, sapatos, at tao. Ayon sa pag-aaral ng ITCPH, ang pagpasok ng middle-man ay 2.4 beses, ang bibili ng baboy 2.3 beses, at ang natural mating gamit ang barako 2.5 beses na nagpapataas ng tiyansang magka-ASF.',
-   t:'WALANG gamot at WALANG bakuna. Huwag ibenta, huwag ikatay, at huwag ilipat ang mga baboy. Ipagbigay-alam AGAD sa inyong Municipal Agriculture Office o beterinaryo. Ang pagtatago ng kaso ay nagpapalala ng pagkalat.',
-   p:['Bawal magpasok ng hilaw o lutong karne ng baboy sa loob ng babuyan','Ipatupad ang 24-oras na downtime sa lahat ng bisita','Magpalit ng damit at bota bago pumasok — 50% at 57% pababa ang tiyansa','Maligo bago pumasok at lumabas — 54% pababa','Gumamit ng Artificial Insemination imbes na barako — 46% pababa','Gumamit ng chlorinated na tubig — 45% pababa','30 araw na quarantine sa bagong biling baboy']},
-
-  {id:'cholera', n:'Hog Cholera (Classical Swine Fever)', tl:'Kolera ng baboy', sev:'critical',
-   s:['Mataas na lagnat, nagsisiksikan ang baboy','Ayaw kumain, mahina, nanginginig','Namumulang balat, pagtatae na sinusundan ng constipation','Pagkakandarapa o hindi maayos na paglakad'],
-   c:'Virus. Kumakalat sa direktang kontak, kontaminadong pakain, at gamit.',
-   t:'Walang tiyak na gamot. Ihiwalay agad ang may sakit at tawagan ang beterinaryo. Ang antibiotics ay pang-iwas lang sa kasamang bacterial infection at kailangan ng reseta.',
-   p:['Bakuna ang pangunahing depensa — sundin ang iskedyul ng beterinaryo','Ulitin ang bakuna sa ikalawang linggo ng bagong dating na biik','Quarantine ang bagong bili','Panatilihing malinis at tuyo ang kulungan']},
-
-  {id:'scours', n:'Piglet Scours (Colibacillosis)', tl:'Pagtatae ng biik', sev:'common',
-   s:['Matubig at madilaw o maputing tae','Basa ang puwitan at buntot','Mabilis manghina at pumayat, lubog ang mata (dehydration)','Nagsisiksik sa brooder dahil giniginaw'],
-   c:'E. coli bacteria. Kadalasang sanhi: maruming at basang kulungan, kulang sa colostrum, malamig na higaan, biglang pagpapalit o pagdami ng pakain.',
-   t:'Bigyan agad ng electrolytes o oral rehydration. Panatilihing mainit at tuyo ang biik. Para sa mga natutuyot na biik, ang electrolytes ay maaaring ibigay sa pamamaraang intraperitoneal (IP), sa pagitan ng dalawang pinakahuling suso. Kumunsulta sa beterinaryo para sa antibiotics — huwag magbigay ng antibiotics nang walang reseta.',
-   p:['Siguraduhing nakainom ng colostrum sa unang 2–3 araw','Panatilihing tuyo, mainit at walang hangin ang brooder area','Huwag biglain ang pagpapakain — patikim-tikim muna','Linisin at patuyuin ang farrowing pen bago manganak']},
-
-  {id:'anemia', n:'Piglet Anemia', tl:'Kulang sa dugo', sev:'common',
-   s:['Maputla o madilaw ang kulay ng balat','Ginawin at mahina','Mabagal lumaki, bansutin','Makapal at magaspang ang balahibo'],
-   c:'Kulang sa iron. Ang biik ang pinakamadaling magkaroon ng anemia sa lahat ng hayop dahil kulang sa iron ang gatas ng inahin.',
-   t:'Turukan ng 200 mg na iron sa laman ng leeg. Kung lumipas na ang unang turok, kumunsulta sa beterinaryo bago magdagdag ng dose.',
-   p:['Turukan ng 200 mg iron ang bawat biik BAGO lumipas ang 3 araw pagkapanganak','Gumamit ng maliit na karayom sa biik: 1/2–3/4 pulgada, 21 gauge','Isang karayom kada grupo ng biik sa farrowing']},
-
-  {id:'mange', n:'Sarcoptic Mange', tl:'Galis-baboy', sev:'common',
-   s:['Palaging kumakamot sa dingding o pakainan','Namumulang balat, may maliliit na butlig','Makapal at makaliskis ang balat, lalo sa tenga at leeg','Mabagal lumaki dahil hindi mapakali'],
-   c:'Mites (parasito sa balat). Kumakalat sa direktang kontak at sa maruming kulungan.',
-   t:'Gamot laban sa parasito (ivermectin-type), inuulit ayon sa reseta ng beterinaryo. Gamutin ang LAHAT ng baboy sa kulungan, hindi lang ang may sintomas. Linisin at i-disinfect ang kulungan.',
-   p:['Purga at gamot sa galis pagkalipas ng isang linggo mula pagdating ng biik','Ulitin sa 15–20 kilo ang timbang','Panatilihing tuyo at malinis ang kulungan','Gamutin ang inahin bago ilipat sa farrowing pen']},
-
-  {id:'worms', n:'Roundworms (Ascaris)', tl:'Bulate', sev:'common',
-   s:['Kumakain pero hindi tumataba','Malaking tiyan pero payat ang katawan','Ubo (dumadaan sa baga ang bulate)','Minsan may nakikitang bulate sa tae'],
-   c:'Ascaris suum. Nakukuha sa kontaminadong sahig, pakain, at tubig.',
-   t:'Purgahin ayon sa reseta ng beterinaryo. Alisin at itapon nang maayos ang dumi para hindi maulit ang cycle.',
-   p:['Purga sa ika-7 araw mula pagdating','Ulitin tuwing 2–3 buwan o ayon sa payo ng beterinaryo','Linisin araw-araw ang kulungan','Iwasan ang sahig na palaging basa']},
-
-  {id:'pneumonia', n:'Pneumonia / Respiratory Disease', tl:'Pulmonya', sev:'serious',
-   s:['Tuyong ubo, lalo kapag ginagalaw','Mabilis at mahirap na paghinga','Lagnat at ayaw kumain','Mabagal lumaki'],
-   c:'Mycoplasma, Pasteurella, o APP bacteria. Lumalala sa masikip, mabaho (amoy ihi/ammonia), at maalikabok na kulungan.',
-   t:'Kailangan ng antibiotics na may reseta ng beterinaryo. Ihiwalay ang may sakit. Ayusin agad ang bentilasyon — madalas ito ang totoong sanhi.',
-   p:['Maayos na bentilasyon — huwag masikip','Alisin agad ang dumi para bumaba ang ammonia','Iwasan ang lamig at direktang hangin','Huwag paghaluin ang baboy mula sa iba-ibang pinagkunan']},
-
-  {id:'gutedema', n:'Gut Edema (Bowel Edema)', tl:'Namamagang bituka', sev:'serious',
-   s:['Biglang pagkamatay ng pinakamalaking biik sa grupo','Namamagang talukap ng mata at nguso','Paos o kakaibang tunog ng tinig','Hindi maayos na paglakad, minsan kombulsyon'],
-   c:'Toxin ng E. coli. Kadalasan 1–2 linggo pagkawalay, kapag biglang dumami ang pakain.',
-   t:'Bawasan agad ang pakain. Bigyan ng malinis na tubig at electrolytes. Tawagan ang beterinaryo — mabilis pumatay ang sakit na ito.',
-   p:['Sa araw ng pagwawalay, 100–150 gramo lang na pakain kada biik','Dagdagan lang ng konti araw-araw','Huwag busugin ang bagong walay na biik','Iwasan ang biglaang pagpapalit ng uri ng pakain']},
-
-  {id:'mma', n:'MMA (Mastitis–Metritis–Agalactia)', tl:'Walang gatas na inahin', sev:'serious',
-   s:['Namamaga, mainit at matigas ang suso ng inahin','Walang lumalabas na gatas','May nana o mabahong likido sa ari','Lagnat, ayaw kumain, ayaw magpasuso','Gutom at umiiyak ang mga biik'],
-   c:'Bacterial infection sa suso at matris pagkatapos manganak. Lumalala sa maruming farrowing pen at constipation ng inahin.',
-   t:'Emergency ito — tawagan agad ang beterinaryo. Habang naghihintay: painumin ng maraming malinis na tubig, i-massage ang suso, at bigyan ng gatas-pamalit ang mga biik.',
-   p:['Linisin at i-disinfect ang farrowing pen bago manganak','Bigyan ng sapat na tubig at may hibla na pakain ang inahin bago manganak','Panatilihing malinis ang inahin habang nanganganak']},
-
-  {id:'heat', n:'Heat Stress', tl:'Sobrang init', sev:'common',
-   s:['Humihingal, mabilis huminga','Nakadapa sa basang sahig, ayaw gumalaw','Bumababa ang pagkain lalo sa tanghali','Bumababa ang paglaki at ang landi ng inahin'],
-   c:'Mainit na panahon at masamang bentilasyon. Hindi nagpapawis ang baboy.',
-   t:'Basain ang sahig o gumamit ng drip/sprinkler sa hapon. Dagdagan ang bentilasyon. Ilipat ang oras ng pagpapakain sa umagang-umaga at gabi. Siguraduhing laging may malamig at malinis na tubig.',
-   p:['Silungan at maayos na bentilasyon','Dalawang nipple drinker kada kulungan (20 cm at 50 cm ang taas)','1 litro kada minuto ang lakas ng tubig','Multivitamins sa inumin tuwing mainit ang panahon']},
-
-  {id:'abscess', n:'Injection Abscess', tl:'Bukol o pigsa sa turok', sev:'common',
-   s:['Bukol o pigsa sa leeg, kadalasan sa tinurukan','Mainit at masakit kapag hinawakan','Bumababa ang halaga ng karne sa katayan'],
-   c:'Maruming karayom, mapurol na karayom, kontaminadong bakuna, o maling bahagi ng katawan na tinurukan.',
-   t:'Huwag pilitin pisilin. Ipatingin sa beterinaryo. Markahan ang baboy at itala ang gamot na naibigay para sa withdrawal period.',
-   p:['Bagong at matalas na karayom — isang karayom kada 10 baboy','Turok sa mataas na bahagi ng leeg, 2–3 pulgada (50–75 mm) mula sa tenga','Huwag gamitin ang bakuna lagpas 24 oras matapos buksan','Pakuluan ang metal na syringe ng 10 minuto; ibabad ang plastic sa 500 ml tubig + 20 ml sabon ng 1 oras','Siguraduhing nakatayo at hindi gumagalaw ang baboy']},
-
-  {id:'crush', n:'Crushing (Naipit na biik)', tl:'Naipit ng inahin', sev:'common',
-   s:['Patay o nasugatang biik sa ilalim ng inahin','Nagsisiksikan ang biik sa tabi ng inahin','Namumutla at nakatayo ang balahibo — giniginaw'],
-   c:'Malamig ang biik kaya sumisiksik sa inahin. Walang creep area o brooder.',
-   t:'Ilipat agad ang mga biik sa mainit na creep area. Suriin ang temperatura ng brooder.',
-   p:['Brooder o painitan mula pagkasilang hanggang 3–4 na linggo','Dalawang 50-watt na bombilya sa tag-lamig','Latagan ng dayami, karton, tabla o telang sako ang higaan','Maglagay ng tabing para hindi mapaspas ng hangin','Gumamit ng farrowing crate o guard rails kung kaya']}
+/* ---------- disease library ----------
+   Common swine diseases in the Philippine setting, sorted by the age
+   group they hit and by type. Signs and care follow the ATI-ITCPH guides;
+   the Philippine notes come from the studies listed in DZ_SRC.
+   ag:  biik = sumususo (0-4 linggo), walay = bagong walay (4-10 linggo),
+        palaki = palakihin/fattener, inahin = inahin at barako
+   ty:  virus | bacteria | parasito | alaga (pag-aalaga at kapaligiran)
+   rep: dapat iulat sa MAO/BAI · zoo: nakakahawa sa tao */
+var DZ_AGES = [
+  {k:'biik',   t:'Biik na sumususo', s:'0–4 linggo'},
+  {k:'walay',  t:'Bagong walay',     s:'4–10 linggo'},
+  {k:'palaki', t:'Palakihin',        s:'grower at finisher'},
+  {k:'inahin', t:'Inahin at barako', s:'pampaanak'}
 ];
+var DZ_TYPES = [
+  {k:'virus',    t:'Virus'},
+  {k:'bacteria', t:'Bacteria'},
+  {k:'parasito', t:'Parasito'},
+  {k:'alaga',    t:'Pag-aalaga at kapaligiran'}
+];
+var DZ_SRC = {
+  itcph: {t:'ATI–International Training Center on Pig Husbandry (ITCPH), Lipa City — mga gabay sa pag-aalaga ng baboy', u:''},
+  asf:   {t:'Fernandez-Colorado CP et al. (2024). African Swine Fever in the Philippines: A Review on Surveillance, Prevention, and Control Strategies. Animals 14:1816', u:'https://doi.org/10.3390/ani14121816'},
+  daasf: {t:'Department of Agriculture. DA-CMTF Bulletin No. 2: Abnormal Swine Deaths in Backyard Farms', u:'https://www.da.gov.ph/department-of-agriculture-da-bulletin-no-2-abnormal-swine-deaths-in-backyard-farms/'},
+  csf:   {t:'Poliquit CMD et al. (2025). Prevalence, Associated Risk Factors, and Transmission Risk Scoring of Classical Swine Fever in Smallhold Farms in the Philippines. Philippine Journal of Veterinary Medicine 62(2)', u:'https://researchonline.lshtm.ac.uk/id/eprint/4681456/'},
+  ped:   {t:'Garcia GG et al. (2018). Characterisation of porcine epidemic diarrhea virus isolates during the 2014–2015 outbreak in the Philippines. VirusDisease 29:342', u:'https://doi.org/10.1007/s13337-018-0470-4'},
+  prrs:  {t:'Ducusin RJT et al. (2016). Detection of antibodies against porcine reproductive and respiratory syndrome virus in the Philippines. Philippine Journal of Veterinary and Animal Sciences', u:'https://www.pjvas.org/index.php/pjvas/article/download/128/119'},
+  pcv:   {t:'The Pig Site (2008). PRRS reported in the Philippines — samples positive for porcine circovirus type 2 and atypical PRRS', u:'https://www.thepigsite.com/news/2008/12/prrs-reported-in-the-philippines-1'},
+  strep: {t:'Sedano SA et al. (2023). Epidemiology and genetic diversity of Streptococcus suis in smallhold swine farms in the Philippines. Scientific Reports 13:21178', u:'https://doi.org/10.1038/s41598-023-48406-9'},
+  para:  {t:'Estaño LA et al. (2024). Prevalence of intestinal parasites of native swine in backyard farming in Talacogon, Agusan del Sur, Philippines. International Journal of Agricultural Technology 20(5):1857–1872', u:'https://li04.tci-thaijo.org/index.php/IJAT/article/view/5659'},
+  je:    {t:'Lopez AL et al. (2015). Epidemiology of Japanese Encephalitis in the Philippines. PLoS Neglected Tropical Diseases 9:e0003630', u:'https://doi.org/10.1371/journal.pntd.0003630'},
+  lepto: {t:'Almazar CA et al. (2026). Leptospirosis in Southeast Asia: Investigating Seroprevalence. Tropical Medicine and Infectious Disease 11:18', u:'https://www.mdpi.com/2414-6366/11/1/18'},
+  amr:   {t:'Lumabao JPD et al. (2024). An antimicrobial resistance gene situationer in the backyard swine industry of a Philippine City. Scientific Reports', u:'https://www.nature.com/articles/s41598-024-77124-z'},
+  fmd:   {t:'Ang Pilipinas ay kinikilalang FMD-free nang walang bakuna (World Organisation for Animal Health); ulat sa The Beef Site', u:'https://www.thebeefsite.com/news/47680/control-a-shared-duty-to-reach-fmd-free-world-by-2020'}
+};
+
+var DISEASES = [
+  /* ---------------- virus ---------------- */
+  {id:'asf', n:'African Swine Fever (ASF)', tl:'"ASF" / Peste', sev:'critical', ty:'virus', ag:['biik','walay','palaki','inahin'], rep:true,
+   s:['Biglaang pagkamatay ng maraming baboy','Mataas na lagnat, ayaw kumain, hindi makatayo','Namumula o nangingitim ang balat sa tenga, tiyan, at hita','Pagsusuka, pagtatae na minsan may dugo','Nalalaglag ang bata ng buntis na inahin'],
+   c:'Virus. Dala ng karne ng baboy (hilaw o luto), tao, sasakyan, damit, bota, at gamit. Ayon sa ITCPH: ang pagpasok ng middle-man ay 2.4 beses, ang bibili ng baboy 2.3 beses, at ang barako 2.5 beses na nagpapataas ng tiyansa ng ASF.',
+   ph:'Unang naitala sa isang backyard farm sa Rizal noong Hulyo 2019 at kumalat sa maraming probinsya. Bumaba nang malaki ang produksyon ng baboy sa bansa.',
+   p:['Bawal ang karne ng baboy at kaning-baboy sa loob ng babuyan','24 oras na downtime sa lahat ng bisita','Magpalit ng damit at bota bago pumasok','Maligo bago pumasok at lumabas','Artificial Insemination imbes na barako','30 araw na quarantine sa bagong bili'],
+   src:['asf','daasf','itcph']},
+
+  {id:'cholera', n:'Hog Cholera (Classical Swine Fever)', tl:'Kolera ng baboy', sev:'critical', ty:'virus', ag:['biik','walay','palaki','inahin'], rep:true,
+   s:['Mataas na lagnat, nagsisiksikan','Ayaw kumain, mahina, nanginginig','Namumulang balat','Pagtatae, minsan constipation','Pasuray-suray o hindi maayos na paglakad'],
+   c:'Virus. Kumakalat sa direktang kontak, kaning-baboy (swill), at kontaminadong gamit.',
+   ph:'Sa pag-aaral sa 21 probinsya, 36% ng baboy sa maliliit na babuyan ay may antibodies sa CSF. Ang pagpapakain ng kaning-baboy ay isa sa mga panganib.',
+   p:['Bakuna — sundin ang iskedyul ng beterinaryo','Ulitin ang bakuna ng biik sa ikalawang linggo pagdating','Huwag magpakain ng kaning-baboy','Quarantine ang bagong bili'],
+   src:['csf','itcph']},
+
+  {id:'ped', n:'Porcine Epidemic Diarrhea (PED)', tl:'Pagtatae na kumakalat sa lahat', sev:'critical', ty:'virus', ag:['biik','walay','palaki','inahin'],
+   s:['Biglang nagtatae ang halos lahat ng baboy, lahat ng edad','Matubig at madilaw na tae, pagsusuka','Maraming biik na wala pang 2 linggo ang namamatay','Gumagaling ang malalaking baboy sa loob ng 1–2 linggo'],
+   c:'Virus. Dala ng tae — sa bota, sasakyan, kahon, at tao.',
+   ph:'Sa Batangas noong 2010, 67% ng apektadong baboy ang namatay. May malaking outbreak din sa Central Luzon noong 2014–2015.',
+   p:['Footbath at palit-bota sa bawat kulungan','Hiwalay na bota at gamit sa farrowing','Linisin at i-disinfect ang sasakyan at kahon ng biik','Huwag pumasok sa ibang babuyan'],
+   src:['ped','itcph']},
+
+  {id:'prrs', n:'PRRS (Blue Ear)', tl:'Asul na tenga', sev:'serious', ty:'virus', ag:['inahin','biik','walay','palaki'],
+   s:['Nalalaglag ang bata sa huling buwan ng pagbubuntis','Mahina, maliit, o patay na biik sa panganganak','Nangingitim o nangangasul ang tenga','Ubo at hirap huminga sa biik at palakihin','Lagnat at ayaw kumain ng inahin'],
+   c:'Virus. Dala ng bagong baboy, semilya, hangin sa malapit na farm, at gamit.',
+   ph:'Natagpuan ang PRRS sa mga babuyan sa Luzon; sa isang farm sa Pampanga na walang bakuna, 63% ng baboy ay may antibodies.',
+   p:['Bumili lang ng baboy sa malinis at kilalang farm','30 araw na quarantine','Semilya mula sa mapagkakatiwalaang AI center','Bakuna kung payo ng beterinaryo'],
+   src:['prrs','pcv']},
+
+  {id:'pcv2', n:'Porcine Circovirus (PCV2)', tl:'Pangangayayat pagkawalay', sev:'serious', ty:'virus', ag:['walay','palaki'],
+   s:['Pumapayat pagkawalay kahit kumakain','Maputla o madilaw ang balat','Namamaga ang kulani sa singit','Ubo at pagtatae','Mataas ang namamatay sa 6–12 linggo'],
+   c:'Virus. Lumalala kapag may kasamang PRRS, Mycoplasma, o stress.',
+   ph:'Naitala ang PCV2 sa mga sample mula sa babuyan sa Pilipinas.',
+   p:['Bakuna sa biik ayon sa beterinaryo','Huwag paghaluin ang iba-ibang edad','Bawasan ang siksikan at stress','All-in all-out sa kulungan'],
+   src:['pcv']},
+
+  {id:'flu', n:'Swine Influenza', tl:'Trangkaso ng baboy', sev:'common', ty:'virus', ag:['walay','palaki','inahin'], zoo:true,
+   s:['Biglang ubo at bahing ng marami','Lagnat at ayaw kumain','Mabilis kumalat, gumagaling sa 5–7 araw'],
+   c:'Virus. Kumakalat sa hangin at sa tao na may trangkaso.',
+   ph:'Maaaring makahawa sa tao at mula sa tao.',
+   p:['Huwag pumasok sa kulungan kung may trangkaso ka','Maayos na bentilasyon','Iwasan ang lamig at biglang palit ng panahon'],
+   src:['itcph']},
+
+  {id:'je', n:'Japanese Encephalitis', tl:'Sakit mula sa lamok', sev:'serious', ty:'virus', ag:['inahin'], zoo:true,
+   s:['Maraming patay, mummified, o mahinang biik sa panganganak','Nanginginig o kombulsyon ang bagong silang na biik','Namamagang bayag at mahinang semilya ng barako'],
+   c:'Virus na dala ng lamok (Culex). Ang baboy ang nagpaparami ng virus.',
+   ph:'May antibodies sa JE ang mga baboy sa Pilipinas. Nakakahawa sa tao sa pamamagitan ng lamok.',
+   p:['Alisin ang tubig na naiipon (pinamumugaran ng lamok)','Kulambo o screen sa kulungan ng inahin','Bakuna ayon sa beterinaryo'],
+   src:['je']},
+
+  {id:'parvo', n:'Porcine Parvovirus', tl:'Mummified na biik', sev:'common', ty:'virus', ag:['inahin'],
+   s:['Maraming mummified na biik na iba-iba ang laki','Kaunti ang biik na isinilang','Bumabalik sa landi ang inahin','Malusog ang inahin mismo'],
+   c:'Virus. Tinatamaan ang dumalaga at batang inahin na wala pang resistensya.',
+   ph:'Karaniwang sanhi ng mummified na biik sa mga babuyan.',
+   p:['Bakuna sa dumalaga 2–4 linggo bago ipakasta','Ulitin sa bawat anakan ayon sa beterinaryo'],
+   src:['itcph']},
+
+  {id:'fmd', n:'Foot and Mouth Disease (FMD)', tl:'Sakit sa paa at bibig', sev:'critical', ty:'virus', ag:['biik','walay','palaki','inahin'], rep:true,
+   s:['Paltos o sugat sa bibig, nguso, at kuko','Pilay, ayaw tumayo','Naglalaway nang marami','Biglang pagkamatay ng biik'],
+   c:'Virus. Dala ng karne at hayop mula sa ibang bansa o lugar.',
+   ph:'Malaya ang Pilipinas sa FMD. Kapag may nakitang palatandaan, iulat AGAD — malaking banta ito sa buong bansa.',
+   p:['Bawal ang karneng galing sa labas ng bansa','Quarantine ang bagong bili','Iulat ang paltos sa bibig o paa'],
+   src:['fmd']},
+
+  /* ---------------- bacteria ---------------- */
+  {id:'scours', n:'Piglet Scours (Colibacillosis)', tl:'Pagtatae ng biik', sev:'common', ty:'bacteria', ag:['biik'],
+   s:['Matubig at madilaw o maputing tae','Basa ang puwitan at buntot','Lubog ang mata, mabilis manghina','Nagsisiksik dahil giniginaw'],
+   c:'E. coli. Lumalala sa marumi, basa, at malamig na kulungan, at kulang sa colostrum.',
+   ph:'Isa sa pinakamadalas na dahilan ng pagkamatay ng biik bago walay.',
+   p:['Colostrum sa unang 2–3 araw','Tuyo at mainit na brooder','Linisin ang farrowing pen bago manganak','Bakuna sa inahin kung payo ng beterinaryo'],
+   src:['itcph']},
+
+  {id:'clostri', n:'Clostridial Enteritis', tl:'Madugong pagtatae ng bagong silang', sev:'serious', ty:'bacteria', ag:['biik'],
+   s:['Madugo o mapulang-kayumangging tae sa unang linggo','Biglang namamatay ang biik na 1–7 araw','Mahina at ayaw sumuso'],
+   c:'Clostridium perfringens. Galing sa dumi sa sahig at sa suso ng inahin.',
+   ph:'Mabilis pumatay; madalas ay buong anakan ang tinatamaan.',
+   p:['Linisin at hugasan ang inahin bago ipasok sa farrowing','Bakuna sa inahin ayon sa beterinaryo','Tuyo at malinis na sahig'],
+   src:['itcph']},
+
+  {id:'greasy', n:'Greasy Pig Disease', tl:'Malangis na balat', sev:'common', ty:'bacteria', ag:['biik','walay'],
+   s:['Malangis, maitim, at may langib ang balat','Nagsisimula sa mukha at tenga, kumakalat sa buong katawan','Hindi makati','Pumapayat, minsan namamatay'],
+   c:'Staphylococcus hyicus. Pumapasok sa sugat mula sa pag-aaway, matalas na ngipin, o magaspang na sahig.',
+   ph:'Karaniwan sa biik pagkatapos paghaluin ang mga anakan.',
+   p:['Tamang pagputol ng ngipin','Huwag paghaluin ang iba-ibang anakan','Makinis at tuyong sahig','Linisin ang sugat'],
+   src:['itcph']},
+
+  {id:'gutedema', n:'Gut Edema (Bowel Edema)', tl:'Namamagang bituka', sev:'serious', ty:'bacteria', ag:['walay'],
+   s:['Biglang namamatay ang pinakamalaking biik','Namamaga ang talukap ng mata at nguso','Paos o kakaibang tunog','Pasuray-suray, minsan kombulsyon'],
+   c:'Toxin ng E. coli. Kadalasan 1–2 linggo pagkawalay, kapag biglang dumami ang pakain.',
+   ph:'Kadalasang tumatama sa pinakamagandang biik sa grupo.',
+   p:['Sa araw ng pagwawalay, 100–150 gramo lang na pakain kada biik','Dagdagan lang nang paunti-unti','Huwag biglang palitan ang pakain'],
+   src:['itcph']},
+
+  {id:'strep', n:'Streptococcus suis', tl:'Meningitis ng biik', sev:'serious', ty:'bacteria', ag:['biik','walay'], zoo:true,
+   s:['Nakatagilid ang ulo, umiikot, o nagpapadyak habang nakahiga','Lagnat at biglang pagkamatay','Namamaga ang kasukasuan, pilay','Bulag o hindi makakita'],
+   c:'Bacteria na nasa bibig at ilong ng baboy. Lumalabas kapag may stress: siksikan, lamig, paglipat.',
+   ph:'Sa 664 na maliit na babuyan sa 9 na probinsya, nakuha ang S. suis sa 15.8% ng baboy. Nakakahawa sa tao sa sugat at hilaw na karne.',
+   p:['Bawasan ang siksikan at stress','Maayos na bentilasyon','Magsuot ng guwantes kapag may sugat sa kamay','Lutuing mabuti ang karne'],
+   src:['strep']},
+
+  {id:'glasser', n:"Glässer's Disease", tl:'Namamagang kasukasuan', sev:'serious', ty:'bacteria', ag:['walay'],
+   s:['Lagnat at ayaw kumain','Namamaga at masakit ang kasukasuan','Ubo at hirap huminga','Biglang pagkamatay 1–2 linggo pagkawalay'],
+   c:'Glaesserella (Haemophilus) parasuis. Lumalabas sa stress ng walay, lamig, at paghahalo ng grupo.',
+   ph:'Madalas kasama ng PRRS at Mycoplasma.',
+   p:['Iwasan ang lamig at hangin pagkawalay','Huwag paghaluin ang iba-ibang pinagkunan','Bakuna kung payo ng beterinaryo'],
+   src:['itcph']},
+
+  {id:'pneumonia', n:'Enzootic Pneumonia (Mycoplasma)', tl:'Pulmonya', sev:'serious', ty:'bacteria', ag:['walay','palaki'],
+   s:['Tuyong ubo, lalo kapag ginagalaw','Mabilis at mahirap na paghinga','Lagnat at ayaw kumain','Mabagal lumaki'],
+   c:'Mycoplasma at iba pang bacteria. Lumalala sa siksik, mabaho (ammonia), at maalikabok na kulungan.',
+   ph:'Isa sa pinakakaraniwang sakit sa palakihin; pinababagal ang paglaki at pinatataas ang FCR.',
+   p:['Maayos na bentilasyon','Alisin ang dumi araw-araw','Huwag siksikan','Huwag paghaluin ang iba-ibang pinagkunan'],
+   src:['itcph']},
+
+  {id:'app', n:'Pleuropneumonia (APP)', tl:'Malubhang pulmonya', sev:'serious', ty:'bacteria', ag:['palaki'],
+   s:['Biglang pagkamatay ng malaking baboy','Bula na may dugo sa ilong o bibig','Hirap na hirap huminga, nakaupo na parang aso','Mataas na lagnat'],
+   c:'Actinobacillus pleuropneumoniae. Lumalala sa biglang palit ng panahon at siksikan.',
+   ph:'Malaking sanhi ng lugi sa palakihin dahil sa biglang pagkamatay.',
+   p:['Maayos na bentilasyon','Iwasan ang siksikan','All-in all-out sa kulungan','Bakuna kung payo ng beterinaryo'],
+   src:['itcph']},
+
+  {id:'erysipelas', n:'Erysipelas', tl:'Diamond skin', sev:'serious', ty:'bacteria', ag:['palaki','inahin'], zoo:true,
+   s:['Pulang pantal na parisukat o hugis-diyamante','Mataas na lagnat, ayaw kumain','Pilay, namamagang kasukasuan','Biglang pagkamatay o pagkalaglag'],
+   c:'Erysipelothrix rhusiopathiae. Nasa lupa at tae; dala ng ibon at daga.',
+   ph:'Nakakahawa sa tao sa sugat sa kamay.',
+   p:['Bakuna sa inahin at barako','Kontrol sa daga at ibon','Linisin ang kulungan'],
+   src:['itcph']},
+
+  {id:'dysentery', n:'Swine Dysentery at Ileitis', tl:'Pagtatae na may uhog at dugo', sev:'common', ty:'bacteria', ag:['palaki'],
+   s:['May uhog at dugo ang tae','Maitim o parang alkitran ang tae (ileitis)','Pumapayat, mabagal lumaki','Maputla'],
+   c:'Brachyspira at Lawsonia. Dala ng tae, daga, at bagong baboy.',
+   ph:'Pinabababa ang ADG at pinatataas ang FCR ng palakihin.',
+   p:['Kontrol sa daga','Alisin ang tae araw-araw','Quarantine ang bagong bili'],
+   src:['itcph']},
+
+  {id:'lepto', n:'Leptospirosis', tl:'Sakit mula sa ihi ng daga', sev:'serious', ty:'bacteria', ag:['inahin'], zoo:true,
+   s:['Nalalaglag ang bata sa huling bahagi ng pagbubuntis','Mahina o patay na biik','Lagnat ng inahin','Madugong ihi (minsan)'],
+   c:'Leptospira. Dala ng ihi ng daga at baha.',
+   ph:'Karaniwan sa Pilipinas, lalo pagkatapos ng baha. Nakakahawa sa tao.',
+   p:['Kontrol sa daga','Iwasang mabaha ang kulungan','Bota at guwantes kapag naglilinis','Bakuna ayon sa beterinaryo'],
+   src:['lepto']},
+
+  {id:'mma', n:'MMA (Mastitis–Metritis–Agalactia)', tl:'Walang gatas na inahin', sev:'serious', ty:'bacteria', ag:['inahin'],
+   s:['Namamaga, mainit, at matigas ang suso','Walang lumalabas na gatas','May nana o mabahong likido sa ari','Lagnat, ayaw kumain, ayaw magpasuso','Gutom at umiiyak ang mga biik'],
+   c:'Impeksyon sa suso at matris pagkatapos manganak. Lumalala sa maruming farrowing pen at constipation.',
+   ph:'Emergency para sa inahin at sa buong anakan.',
+   p:['Linisin ang farrowing pen bago manganak','Sapat na tubig at pakaing may hibla bago manganak','Malinis na inahin habang nanganganak'],
+   src:['itcph']},
+
+  /* ---------------- parasito ---------------- */
+  {id:'worms', n:'Bulate sa bituka (Ascaris, Strongyloides, hookworm, whipworm)', tl:'Bulate', sev:'common', ty:'parasito', ag:['walay','palaki','inahin'], zoo:true,
+   s:['Kumakain pero hindi tumataba','Malaki ang tiyan, payat ang katawan','Ubo (dumadaan sa baga ang bulate)','Minsan may bulate sa tae'],
+   c:'Itlog ng bulate sa sahig, lupa, pakain, at tubig.',
+   ph:'Sa backyard na native na baboy sa Agusan del Sur, 95.7% ang may parasito: hookworm 74%, Strongyloides 69%, Ascaris 56%, Trichuris 19%. Nakakahawa rin sa tao.',
+   p:['Purga sa ika-7 araw pagdating','Ulitin tuwing 2–3 buwan','Purgahin ang inahin bago manganak','Linisin ang sahig araw-araw'],
+   src:['para','itcph']},
+
+  {id:'cocci', n:'Coccidiosis', tl:'Coccidia ng biik', sev:'common', ty:'parasito', ag:['biik'],
+   s:['Malapot o parang krema ang tae ng biik na 5–15 araw','Madilaw na tae na hindi gumagaling sa karaniwang gamot','Mabagal lumaki, magaspang ang balahibo'],
+   c:'Isospora suis. Nasa sahig ng farrowing pen.',
+   ph:'Nakita rin ang coccidia sa backyard na baboy sa Pilipinas.',
+   p:['Tuyo at malinis na farrowing pen','Linisin nang husto ang pen bago manganak','Pang-iwas na gamot ayon sa beterinaryo'],
+   src:['para','itcph']},
+
+  {id:'mange', n:'Sarcoptic Mange', tl:'Galis-baboy', sev:'common', ty:'parasito', ag:['biik','walay','palaki','inahin'],
+   s:['Palaging kumakamot sa dingding','Namumulang balat, may maliliit na butlig','Makapal at makaliskis ang balat, lalo sa tenga','Mabagal lumaki'],
+   c:'Mites sa balat. Kumakalat sa direktang kontak at maruming kulungan.',
+   ph:'Isa sa pinakakaraniwang problema sa backyard na babuyan.',
+   p:['Gamot sa galis 1 linggo pagdating ng biik','Ulitin sa 15–20 kilo','Gamutin ang inahin bago ilipat sa farrowing'],
+   src:['itcph']},
+
+  /* ---------------- pag-aalaga at kapaligiran ---------------- */
+  {id:'anemia', n:'Piglet Anemia', tl:'Kulang sa dugo', sev:'common', ty:'alaga', ag:['biik'],
+   s:['Maputla o madilaw ang balat','Ginawin at mahina','Mabagal lumaki','Magaspang ang balahibo'],
+   c:'Kulang sa iron. Kulang sa iron ang gatas ng inahin.',
+   ph:'Naiiwasan sa isang turok ng iron bago ang ikatlong araw.',
+   p:['200 mg iron sa bawat biik bago ang ika-3 araw','Karayom na 1/2–3/4 pulgada, 21 gauge'],
+   src:['itcph']},
+
+  {id:'crush', n:'Lamig at naipit na biik', tl:'Naipit ng inahin', sev:'common', ty:'alaga', ag:['biik'],
+   s:['Patay o sugatang biik sa ilalim ng inahin','Nagsisiksikan sa tabi ng inahin','Nanginginig, nakatayo ang balahibo'],
+   c:'Giniginaw ang biik kaya sumisiksik sa inahin. Walang brooder.',
+   ph:'Malaking bahagi ng pagkamatay bago walay.',
+   p:['Brooder mula pagkasilang hanggang 3–4 linggo','Dalawang 50-watt na bombilya kapag malamig','Sapin na dayami, karton, o sako','Farrowing crate o guard rails'],
+   src:['itcph']},
+
+  {id:'heat', n:'Heat Stress', tl:'Sobrang init', sev:'common', ty:'alaga', ag:['palaki','inahin'],
+   s:['Humihingal, mabilis huminga','Nakadapa sa basang sahig','Bumababa ang kain lalo sa tanghali','Bumababa ang paglaki at landi'],
+   c:'Mainit na panahon at kulang na bentilasyon. Hindi nagpapawis ang baboy.',
+   ph:'Malaking problema sa tag-init (Marso–Mayo).',
+   p:['Silungan at bentilasyon','Dalawang nipple drinker kada kulungan','1 litro kada minuto ang lakas ng tubig','Bitamina sa tubig kapag mainit'],
+   src:['itcph']},
+
+  {id:'abscess', n:'Injection Abscess', tl:'Bukol sa turok', sev:'common', ty:'alaga', ag:['biik','walay','palaki','inahin'],
+   s:['Bukol o pigsa sa leeg, sa tinurukan','Mainit at masakit hawakan','Bumababa ang halaga sa katayan'],
+   c:'Marumi o mapurol na karayom, o maling bahagi ng katawan na tinurukan.',
+   ph:'Naiiwasan sa malinis na karayom at tamang lugar ng turok.',
+   p:['Bagong karayom — isa kada 10 baboy','Turok sa leeg, 2–3 pulgada mula sa tenga','Huwag gamitin ang bakunang bukas na nang 24 oras'],
+   src:['itcph']}
+];
+
+/* ---------------- symptom checker data ---------------- */
+var SYMPTOM_GROUPS = [
+  {g:'Kilos, gana at lagnat', items:[
+    ['ayaw_kumain',        'Ayaw kumain o kakaunti lang ang kinakain'],
+    ['lagnat',             'Mainit ang katawan o may lagnat'],
+    ['mahina',             'Mahina, tulog nang tulog, ayaw gumalaw'],
+    ['nanginginig',        'Nanginginig o giniginaw'],
+    ['siksikan',           'Nagsisiksikan ang magkakasama'],
+    ['hindi_makatayo',     'Hindi makatayo o pasuray-suray'],
+    ['kasukasuan',         'Namamaga ang kasukasuan o pilay'],
+    ['nakatagilid_ulo',    'Nakatagilid ang ulo, umiikot, o nagpapadyak habang nakahiga'],
+    ['kombulsyon',         'Kombulsyon o kakaibang paggalaw'],
+    ['naglalaway',         'Naglalaway nang marami']
+  ]},
+  {g:'Tae at tiyan', items:[
+    ['pagtatae',           'Pagtatae, matubig ang dumi'],
+    ['tae_dilaw',          'Madilaw o maputing tae'],
+    ['tae_krema',          'Malapot o parang krema ang tae ng biik (5–15 araw)'],
+    ['tae_dugo',           'May dugo ang tae'],
+    ['tae_uhog',           'May uhog (parang sipon) ang tae'],
+    ['tae_itim',           'Maitim o parang alkitran ang tae'],
+    ['tae_lahat',          'Nagtatae ang lahat ng edad, mabilis kumalat'],
+    ['pagsusuka',          'Pagsusuka'],
+    ['constipation',       'Matigas ang tae o walang tae'],
+    ['malaki_tiyan',       'Malaki ang tiyan pero payat ang katawan']
+  ]},
+  {g:'Paghinga at ilong', items:[
+    ['ubo',                'Ubo'],
+    ['bahing',             'Bumabahing'],
+    ['mahirap_huminga',    'Mabilis o mahirap ang paghinga'],
+    ['bula_dugo',          'Bula na may dugo sa ilong o bibig'],
+    ['sipon',              'May sipon o nana sa ilong'],
+    ['humihingal',         'Humihingal, nakadapa sa basang sahig']
+  ]},
+  {g:'Balat at balahibo', items:[
+    ['pula_balat',         'Namumula o nangingitim ang balat sa tenga, tiyan o hita'],
+    ['asul_tenga',         'Nangangasul ang tenga'],
+    ['diamond',            'Pulang pantal na parisukat o hugis-diyamante'],
+    ['malangis_balat',     'Malangis, maitim, at may langib ang balat'],
+    ['paltos',             'Paltos o sugat sa bibig, nguso, o kuko'],
+    ['kamot',              'Palaging kumakamot sa dingding o pakainan'],
+    ['makapal_balat',      'Makapal at makaliskis ang balat'],
+    ['putla',              'Maputla o madilaw ang balat'],
+    ['balahibo_magaspang', 'Magaspang at makapal ang balahibo'],
+    ['bukol',              'May bukol o pigsa, kadalasan sa leeg']
+  ]},
+  {g:'Inahin at panganganak', items:[
+    ['laglag',             'Nalaglag ang bata'],
+    ['mummy',              'Maraming mummified o patay na biik sa panganganak'],
+    ['mahina_biik',        'Mahina o maliit ang mga biik na isinilang'],
+    ['balik_landi',        'Bumabalik sa landi o hindi nabubuntis'],
+    ['namamaga_suso',      'Namamaga, mainit at matigas ang suso'],
+    ['walang_gatas',       'Walang lumalabas na gatas'],
+    ['nana_ari',           'May nana o mabahong likido sa ari']
+  ]},
+  {g:'Biik at bagong walay', items:[
+    ['maliit_bansot',      'Bansot o mabagal lumaki'],
+    ['pumapayat_walay',    'Pumapayat pagkawalay kahit kumakain'],
+    ['namamaga_mata',      'Namamagang talukap ng mata at nguso'],
+    ['paos',               'Paos o kakaibang tunog ng tinig'],
+    ['lubog_mata',         'Lubog ang mata, tuyot ang katawan'],
+    ['naipit',             'May naipit o namatay sa ilalim ng inahin']
+  ]},
+  {g:'Sa buong kulungan', items:[
+    ['biglaang_pagkamatay','May biglaang namatay na walang sakit noon'],
+    ['maraming_namatay',   'Marami ang namatay sa loob ng ilang araw'],
+    ['mabilis_kumalat',    'Mabilis kumalat sa ibang baboy'],
+    ['bagong_pasok',       'May bagong pasok na baboy kamakailan'],
+    ['amoy_ammonia',       'Mabaho o maalinsangan ang kulungan'],
+    ['init_panahon',       'Sobrang init ng panahon'],
+    ['lamok_daga',         'Maraming lamok o daga, o may baha kamakailan']
+  ]}
+];
+
+/* weights: 3 = pangunahing palatandaan, 2 = malakas, 1 = pantulong */
+var DZ_SIGNS = {
+  asf:       {biglaang_pagkamatay:3, maraming_namatay:3, pula_balat:3, lagnat:2, hindi_makatayo:2, tae_dugo:2, laglag:2, ayaw_kumain:1, pagsusuka:1, bagong_pasok:1},
+  cholera:   {lagnat:3, siksikan:2, pula_balat:2, ayaw_kumain:2, pagtatae:2, hindi_makatayo:2, maraming_namatay:2, constipation:1, nanginginig:1},
+  ped:       {tae_lahat:3, pagtatae:2, pagsusuka:2, tae_dilaw:2, maraming_namatay:2, lubog_mata:1, mabilis_kumalat:2},
+  prrs:      {laglag:3, mahina_biik:3, asul_tenga:3, mahirap_huminga:2, ubo:1, lagnat:1, ayaw_kumain:1, mummy:1},
+  pcv2:      {pumapayat_walay:3, putla:2, maliit_bansot:2, ubo:1, pagtatae:1, mahirap_huminga:1},
+  flu:       {ubo:3, bahing:2, lagnat:2, mabilis_kumalat:3, ayaw_kumain:1},
+  je:        {mummy:3, mahina_biik:2, kombulsyon:2, lamok_daga:2, nanginginig:1},
+  parvo:     {mummy:3, balik_landi:2, mahina_biik:1},
+  fmd:       {paltos:3, naglalaway:3, kasukasuan:2, hindi_makatayo:2, lagnat:1, biglaang_pagkamatay:1},
+  scours:    {tae_dilaw:3, pagtatae:3, lubog_mata:2, siksikan:1, mahina:1, maliit_bansot:1},
+  clostri:   {tae_dugo:3, biglaang_pagkamatay:2, mahina:2, pagtatae:1},
+  greasy:    {malangis_balat:3, maliit_bansot:1, mahina:1},
+  gutedema:  {namamaga_mata:3, paos:3, kombulsyon:2, biglaang_pagkamatay:2, hindi_makatayo:2},
+  strep:     {nakatagilid_ulo:3, kombulsyon:2, kasukasuan:2, lagnat:2, biglaang_pagkamatay:1},
+  glasser:   {kasukasuan:3, lagnat:2, mahirap_huminga:2, ubo:1, ayaw_kumain:1, biglaang_pagkamatay:1},
+  pneumonia: {ubo:3, mahirap_huminga:3, sipon:1, lagnat:1, maliit_bansot:1, amoy_ammonia:2},
+  app:       {bula_dugo:3, mahirap_huminga:3, biglaang_pagkamatay:2, lagnat:2},
+  erysipelas:{diamond:3, lagnat:2, kasukasuan:2, ayaw_kumain:1, laglag:1},
+  dysentery: {tae_uhog:3, tae_dugo:2, tae_itim:3, maliit_bansot:1, putla:1},
+  lepto:     {laglag:3, mahina_biik:2, lamok_daga:2, lagnat:1},
+  mma:       {namamaga_suso:3, walang_gatas:3, nana_ari:3, lagnat:2, ayaw_kumain:1},
+  worms:     {malaki_tiyan:3, maliit_bansot:2, ubo:1},
+  cocci:     {tae_krema:3, tae_dilaw:1, maliit_bansot:1, balahibo_magaspang:1},
+  mange:     {kamot:3, makapal_balat:3, pula_balat:1, maliit_bansot:1},
+  anemia:    {putla:3, balahibo_magaspang:2, maliit_bansot:2, nanginginig:1, mahina:1},
+  crush:     {naipit:3, siksikan:2, nanginginig:1},
+  heat:      {humihingal:3, init_panahon:2, ayaw_kumain:1, mahina:1},
+  abscess:   {bukol:3}
+};
+
+/* What to do after the check. Short, direct steps.
+   do   = gawin ngayon (walang reseta)
+   dont = huwag gawin
+   vet  = kailan tatawag sa beterinaryo
+   vit  = bitamina at suporta (walang reseta)
+   rx   = kailangan ng resetang gamot ng beterinaryo
+   report = dapat iulat sa Municipal Agriculture Office */
+var DZ_CARE = {
+  asf: {report:true, rx:false,
+    do:['Ikulong lahat ng baboy. Huwag ilabas.','Ihiwalay ang may sakit.','Tawagan ang MAO o beterinaryo NGAYON.','Isara ang babuyan sa bisita.','Ilista kung ilan ang namatay at kailan.'],
+    dont:['Huwag ibenta, ikatay, o ipamigay ang baboy.','Huwag itapon ang patay sa ilog o basurahan.','Huwag gumastos sa antibiotic. Walang epekto ito.'],
+    vet:'Ngayon din. Dapat itong iulat.',
+    vit:'Walang gamot o bitamina na gagamot sa ASF.'},
+  cholera: {report:true, rx:true,
+    do:['Ihiwalay ang may sakit.','Bigyan ng malinis na tubig.','Tawagan ang beterinaryo ngayong araw.','Isara ang babuyan sa bisita.'],
+    dont:['Huwag ilabas o ipasok ang baboy.','Huwag magpakain ng kaning-baboy.'],
+    vet:'Ngayong araw. Dapat itong iulat.',
+    vit:'Electrolytes at multivitamins sa tubig habang naghihintay.'},
+  ped: {report:false, rx:false,
+    do:['Bigyan ng electrolytes ang lahat ng nagtatae.','Painitin at patuyuin ang biik.','Hiwalay na bota para sa farrowing.','Disinfect ang daanan at footbath araw-araw.'],
+    dont:['Huwag ilipat ang baboy sa ibang kulungan.','Huwag magpapasok ng bisita.'],
+    vet:'Ngayong araw kung maraming biik ang nagtatae.',
+    vit:'Electrolytes o ORS sa tubig, laging may malinis na tubig.'},
+  prrs: {report:false, rx:true,
+    do:['Ihiwalay ang may sakit.','Ilista ang nalaglag at patay na biik.','Bigyan ng maraming malinis na tubig.'],
+    dont:['Huwag bumili ng bagong baboy habang may sakit.','Huwag paghaluin ang grupo.'],
+    vet:'Sa loob ng 1–2 araw para sa pagsusuri ng dugo.',
+    vit:'Multivitamins sa tubig.'},
+  pcv2: {report:false, rx:true,
+    do:['Ihiwalay ang payat at may sakit.','Bawasan ang siksikan.','Tiyaking mainit at tuyo ang kulungan.'],
+    dont:['Huwag paghaluin ang iba-ibang edad.'],
+    vet:'Sa loob ng 2 araw. Itanong ang bakuna.',
+    vit:'Multivitamins at electrolytes sa tubig.'},
+  flu: {report:false, rx:false,
+    do:['Ihiwalay ang may ubo.','Painitin ang kulungan sa gabi.','Bigyan ng malinis na tubig.'],
+    dont:['Huwag pumasok kung may trangkaso ka.'],
+    vet:'Kung hindi gumaling sa 7 araw, o may namatay.',
+    vit:'Multivitamins sa tubig.'},
+  je: {report:false, rx:false,
+    do:['Itapon ang naiipong tubig sa paligid.','Maglagay ng screen o kulambo sa inahin.','Ilista ang patay at mummified na biik.'],
+    dont:['Huwag hayaang dumami ang lamok.'],
+    vet:'Sa susunod na pagbisita. Itanong ang bakuna.',
+    vit:'Walang bitamina na gagamot dito.'},
+  parvo: {report:false, rx:false,
+    do:['Ilista ang mummified na biik sa bawat panganganak.','Ipabakuna ang dumalaga bago ipakasta.'],
+    dont:['Huwag ipakasta ang dumalaga na walang bakuna.'],
+    vet:'Sa susunod na pagbisita. Itanong ang iskedyul ng bakuna.',
+    vit:'Walang bitamina na gagamot dito.'},
+  fmd: {report:true, rx:false,
+    do:['Ikulong lahat ng baboy. Huwag ilabas.','Tawagan ang MAO o beterinaryo NGAYON.','Isara ang babuyan sa bisita.'],
+    dont:['Huwag ibenta o ikatay ang baboy.','Huwag ilipat ang hayop.'],
+    vet:'Ngayon din. Dapat itong iulat.',
+    vit:'Malinis na tubig at malambot na pakain.'},
+  scours: {report:false, rx:true,
+    do:['Bigyan agad ng electrolytes o ORS.','Painitin ang biik. Ayusin ang brooder.','Patuyuin ang sahig.','Linisin ang kulungan araw-araw.'],
+    dont:['Huwag magbigay ng antibiotic na walang reseta.','Huwag hayaang basa ang higaan.'],
+    vet:'Kung may namatay, o hindi gumaling sa 2 araw.',
+    vit:'Electrolytes o ORS. Multivitamins pagkatapos ng pagtatae.'},
+  clostri: {report:false, rx:true,
+    do:['Ihiwalay ang anakan.','Bigyan ng electrolytes.','Linisin at patuyuin ang pen.'],
+    dont:['Huwag ilipat ang ibang biik sa pen na ito.'],
+    vet:'Ngayong araw. Mabilis pumatay ito.',
+    vit:'Electrolytes o ORS.'},
+  greasy: {report:false, rx:true,
+    do:['Ihiwalay ang apektadong biik.','Linisin at patuyuin ang kulungan.','Hugasan ang balat ng banayad na sabon.'],
+    dont:['Huwag paghaluin sa ibang anakan.'],
+    vet:'Sa loob ng 1–2 araw.',
+    vit:'Electrolytes sa tubig para hindi matuyot.'},
+  gutedema: {report:false, rx:true,
+    do:['BAWASAN AGAD ang pakain.','Bigyan ng malinis na tubig at electrolytes.','Tawagan ang beterinaryo ngayon.'],
+    dont:['Huwag dagdagan ang pakain kahit mukhang gutom.'],
+    vet:'Ngayon din. Mabilis pumatay ito.',
+    vit:'Electrolytes sa tubig.'},
+  strep: {report:false, rx:true,
+    do:['Ihiwalay sa tahimik at mainit na lugar.','Bigyan ng tubig. Hawakan nang dahan-dahan.','Magsuot ng guwantes.'],
+    dont:['Huwag hawakan nang walang guwantes kung may sugat ka.','Huwag kainin ang karne ng may sakit.'],
+    vet:'Ngayong araw.',
+    vit:'Electrolytes sa tubig.'},
+  glasser: {report:false, rx:true,
+    do:['Ihiwalay ang may sakit.','Painitin ang kulungan. Iwasan ang hangin.','Bigyan ng malinis na tubig.'],
+    dont:['Huwag paghaluin ang grupo.'],
+    vet:'Ngayong araw.',
+    vit:'Multivitamins sa tubig.'},
+  pneumonia: {report:false, rx:true,
+    do:['Ayusin agad ang bentilasyon.','Alisin ang dumi para mawala ang amoy.','Ihiwalay ang may ubo.','Iwasan ang lamig at hangin sa gabi.'],
+    dont:['Huwag magbigay ng antibiotic na walang reseta.','Huwag siksikan ang kulungan.'],
+    vet:'Sa loob ng 1–2 araw, o ngayon kung hirap huminga.',
+    vit:'Multivitamins sa tubig.'},
+  app: {report:false, rx:true,
+    do:['Ihiwalay ang may sakit.','Buksan ang kulungan para sa hangin.','Bawasan ang siksikan.'],
+    dont:['Huwag pagurin o habulin ang baboy.'],
+    vet:'Ngayon din.',
+    vit:'Electrolytes sa tubig.'},
+  erysipelas: {report:false, rx:true,
+    do:['Ihiwalay ang may sakit.','Bigyan ng malinis na tubig.','Magsuot ng guwantes.'],
+    dont:['Huwag hawakan nang walang guwantes kung may sugat ka.'],
+    vet:'Ngayong araw.',
+    vit:'Multivitamins sa tubig.'},
+  dysentery: {report:false, rx:true,
+    do:['Ihiwalay ang may sakit.','Alisin ang tae araw-araw.','Puksain ang daga.'],
+    dont:['Huwag ilipat ang tae o bota sa ibang kulungan.'],
+    vet:'Sa loob ng 1–2 araw.',
+    vit:'Electrolytes sa tubig.'},
+  lepto: {report:false, rx:true,
+    do:['Puksain ang daga.','Magsuot ng bota at guwantes.','Ilibing nang malalim ang nalaglag na biik.'],
+    dont:['Huwag hawakan ang nalaglag na biik nang walang guwantes.'],
+    vet:'Sa loob ng 1–2 araw.',
+    vit:'Multivitamins sa inahin.'},
+  mma: {report:false, rx:true,
+    do:['Tawagan ang beterinaryo ngayon.','Painumin ng maraming tubig ang inahin.','Masahihin nang dahan-dahan ang suso.','Bigyan ng milk replacer ang biik.'],
+    dont:['Huwag hayaang gutom ang biik.'],
+    vet:'Ngayon din. Emergency ito.',
+    vit:'Electrolytes sa inahin. Colostrum o milk replacer sa biik.'},
+  worms: {report:false, rx:true,
+    do:['Alisin ang dumi araw-araw.','Patuyuin ang sahig.','Ilista ang huling purga.'],
+    dont:['Huwag pakainin sa sahig na marumi.'],
+    vet:'Sa susunod na pagbisita. Itanong ang tamang purga at dose.',
+    vit:'Multivitamins pagkatapos magpurga.'},
+  cocci: {report:false, rx:true,
+    do:['Patuyuin ang farrowing pen.','Linisin ang tae araw-araw.','Bigyan ng electrolytes.'],
+    dont:['Huwag gumamit ng antibiotic. Hindi ito bacteria.'],
+    vet:'Sa loob ng 2 araw.',
+    vit:'Electrolytes sa tubig.'},
+  mange: {report:false, rx:true,
+    do:['Linisin at patuyuin ang kulungan.','Bilangin ang lahat ng kumakamot.','Gamutin ang LAHAT sa kulungan, hindi lang ang makati.'],
+    dont:['Huwag gumamit ng antibiotic. Hindi ito bacteria.'],
+    vet:'Sa susunod na pagbisita. Itanong ang gamot sa galis.',
+    vit:'Multivitamins habang nagpapagaling.'},
+  anemia: {report:false, rx:false,
+    do:['Turukan ng 200 mg iron sa leeg.','Gumamit ng karayom na 1/2–3/4 pulgada, 21 gauge.','Tiyaking nakakasuso ang lahat ng biik.'],
+    dont:['Huwag umasa sa bitamina lang.'],
+    vet:'Kung naturukan na pero maputla pa rin.',
+    vit:'Iron injection ang lunas.'},
+  crush: {report:false, rx:false,
+    do:['Ilipat ang biik sa mainit na brooder.','Dalawang 50-watt na bombilya kapag malamig.','Sapinan ng dayami, karton, o sako.','Maglagay ng guard rails.'],
+    dont:['Huwag hayaang basa at malamig ang higaan.'],
+    vet:'Hindi kailangan kung walang ibang sintomas.',
+    vit:'Init at tuyong higaan ang lunas.'},
+  heat: {report:false, rx:false,
+    do:['Basain ang sahig tuwing hapon.','Buksan ang gilid o maglagay ng bentilador.','Magpakain sa umaga at gabi.','Laging may malamig na tubig.'],
+    dont:['Huwag buhusan ng malamig na tubig ang ulo ng hingal na baboy.','Huwag magpakain sa tanghali.'],
+    vet:'Kung hindi makatayo o may namatay.',
+    vit:'Multivitamins at electrolytes sa tubig.'},
+  abscess: {report:false, rx:true,
+    do:['Markahan ang baboy.','Ilista ang gamot na naibigay dati.','Ipatingin sa beterinaryo.'],
+    dont:['Huwag pisilin o butasin ang bukol.'],
+    vet:'Sa susunod na pagbisita.',
+    vit:'Walang bitamina ang kailangan.'}
+};
 
 /* ---------- biosecurity checklist ---------- */
 var BIOSEC = [
@@ -909,6 +1395,7 @@ function blankDB(){
     tasks:[],            // {id,farmerId,ref,refId,cat,title,note,due,win,done,auto}
     health:[],           // {id,farmerId,subject,subjectId,date,dz,signs,treat,withdraw,notes}
     biosec:{},           // {farmerId:{k:bool,...,updated}}
+    ledger:{},           // {farmerId:{entryId: entry | null}} — farm expenses, income, assets
     notices:[],          // {id,date,title,body,by}
     history:[]           // {id,farmerId,date,what,detail}
   };
@@ -934,6 +1421,7 @@ function loadDB(){
 }
 
 function saveDB(){
+  if(typeof ECON_VER === 'number') ECON_VER++;
   try{
     localStorage.setItem(DB_KEY, JSON.stringify(DB));
     if(typeof saveShadow === 'function') saveShadow();
@@ -980,6 +1468,10 @@ var DAYN_EN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Satu
 function fmtDate(s){
   var d = parseD(s); if(!d) return '—';
   return MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()+' (Day: '+DAYN_EN[d.getDay()]+')';
+}
+function fmtShort(s){
+  var d = parseD(s); if(!d) return '—';
+  return MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
 }
 function fmtDay(s){
   var d = parseD(s); if(!d) return '';
@@ -2617,7 +3109,8 @@ var COST_PARTS = [
   {k:'labor',  t:'Trabaho',         c:'var(--tag)'},
   {k:'util',   t:'Kuryente/tubig',  c:'var(--amber)'},
   {k:'trans',  t:'Transportasyon',  c:'#7B6A9B'},
-  {k:'other',  t:'Iba pa',          c:'var(--muted)'}
+  {k:'other',  t:'Iba pa',          c:'var(--muted)'},
+  {k:'share',  t:'Hati sa kulungan, kuryente, atbp.', c:'#8A9A5B'}
 ];
 /* common targets for hybrid pigs (ITCPH guides + standard industry benchmarks) */
 var TARGETS = {
@@ -2639,14 +3132,17 @@ function econPrefs(){
   var o = {};
   try{ o = JSON.parse(localStorage.getItem(ECON_KEY) || '{}') || {}; }catch(e){ o = {}; }
   var p = o[(S && scopeId()) || 'all'] || {};
-  return {mkt:num(p.mkt, 0), feed:num(p.feed, 35) || 35, target:num(p.target, MARKET_WEIGHT) || MARKET_WEIGHT};
+  var per = typeof p.per === 'string' && PERIODS.some(function(x){ return x.k === p.per; }) ? p.per : '12m';
+  return {mkt:num(p.mkt, 0), feed:num(p.feed, 35) || 35, target:num(p.target, MARKET_WEIGHT) || MARKET_WEIGHT,
+    roi:p.roi === undefined ? 15 : num(p.roi, 15), per:per,
+    recov:num(p.recov, 60) || 60, pork:num(p.pork, 280) || 280, offal:p.offal === undefined ? 1800 : num(p.offal), fee:num(p.fee, 0)};
 }
 function setEconPref(key, val){
   var o = {};
   try{ o = JSON.parse(localStorage.getItem(ECON_KEY) || '{}') || {}; }catch(e){ o = {}; }
   var k = scopeId() || 'all';
   o[k] = o[k] || {};
-  o[k][key] = num(val);
+  o[k][key] = key === 'per' ? String(val) : num(val);
   try{ localStorage.setItem(ECON_KEY, JSON.stringify(o)); }catch(e){}
   if(CUR_TAB === 'analysis') renderAnalysis();
 }
@@ -2663,6 +3159,12 @@ function batchEcon(B, prefs){
   prefs = prefs || econPrefs();
   var E = {B:B};
   var sales = B.sales || [], exps = B.exp || [];
+  /* farm-ledger purchases made for this batch count like the batch's own */
+  var AL = fatAlloc(), lxe = AL.byBid[B.id] || [];
+  if(lxe.length) exps = exps.concat(lxe.map(function(e){
+    return {date:e.date, type:LX_TO_PART[e.cat] || 'other', amt:num(e.amt), kg:e.cat === 'feed' ? num(e.kg) : 0};
+  }));
+  E.ledgerN = lxe.length;
   E.headNow = Math.max(0, num(B.head));
   E.soldHead = sum(sales, function(s){ return s.head; });
   E.soldKg = sum(sales, function(s){ return s.kg; });
@@ -2677,7 +3179,7 @@ function batchEcon(B, prefs){
   var startKg = num(B.startKg, 18), startMass = startKg*E.headStart;
 
   /* recorded costs */
-  var c = {piglet: num(B.pigletPrice)*E.headStart, feed:0, vet:0, labor:0, util:0, trans:0, other:0};
+  var c = {piglet: num(B.pigletPrice)*E.headStart, feed:0, vet:0, labor:0, util:0, trans:0, other:0, share:0};
   var feedAmt = 0, feedKgBought = 0;
   exps.forEach(function(x){
     var k = c.hasOwnProperty(x.type) ? x.type : 'other';
@@ -2726,6 +3228,8 @@ function batchEcon(B, prefs){
     E.feedCostKg = kgToDate;
     if(kgToDate > 0){ c.feed = kgToDate*E.feedPrice; E.feedCostEst = true; }
   }
+  /* this batch's part of the farm's shared costs (power, water, labour, pen depreciation) */
+  c.share = num(AL.map[B.id]);
   E.cost = c;
   E.costToDate = sum(COST_PARTS, function(p){ return c[p.k]; });
 
@@ -2740,7 +3244,7 @@ function batchEcon(B, prefs){
   E.daysLeft = E.headNow > 0 ? Math.max(0, Math.ceil((E.target - E.kgNow)/E.adgUse*1000)) : 0;
   E.feedLeft = E.headNow > 0 ? feedEatenEstimate(B, E.kgNow, E.daysLeft, E.headNow) : 0;
   E.feedLeftCost = E.feedLeft * E.feedPrice;
-  var running = c.vet + c.labor + c.util + c.trans + c.other;
+  var running = c.vet + c.labor + c.util + c.trans + c.other + c.share;
   E.runRate = E.daysOn > 0 ? running/E.daysOn : 0;
   E.otherLeft = E.runRate * E.daysLeft;
   E.projCost = E.costToDate + E.feedLeftCost + E.otherLeft;
@@ -2756,7 +3260,7 @@ function batchEcon(B, prefs){
   E.margin = E.revenue > 0 ? E.profit/E.revenue*100 : null;
   E.roi = E.projCost > 0 ? E.profit/E.projCost*100 : null;
   E.avgSale = E.soldKg > 0 ? E.revenueSold/E.soldKg : null;
-  E.hasCosts = num(B.pigletPrice) > 0 || exps.length > 0;
+  E.hasCosts = num(B.pigletPrice) > 0 || exps.length > 0 || c.share > 0;
   return E;
 }
 
@@ -2928,6 +3432,10 @@ function openEcon(id){
         '<input id="ecPig" type="number" min="0" step="50" value="'+esc(B.pigletPrice || '')+'" placeholder="Hal. 4500">'+
         '<div class="hint">Kung sariling anak, ilagay ang halaga kung ibebenta mo ito.</div></div>'+
     '</div>'+
+    '<div class="field"><label for="ecSrc">Saan galing ang biik</label><select id="ecSrc">'+
+      '<option value=""'+(B.src !== 'own' ? ' selected' : '')+'>Binili</option>'+
+      '<option value="own"'+(B.src === 'own' ? ' selected' : '')+'>Sariling anak ng inahin</option></select>'+
+      '<div class="hint">Kung sariling anak, ang presyo ng biik ay kita ng inahin at gastos ng palakihin.</div></div>'+
     '<div class="row"><button class="btn sm sec" onclick="saveEconBase(\''+id+'\')">I-save</button></div>'+
 
     '<h4 class="eyebrow mt2">Magdagdag ng gastos</h4>'+
@@ -2973,6 +3481,7 @@ function saveEconBase(id){
   if(h0 < num(B.head) + soldHead) return toast('Hindi pwedeng mas kaunti sa '+(num(B.head)+soldHead)+' (ngayon + naibenta).','bad');
   B.headStart = h0;
   B.pigletPrice = num(mval('ecPig'));
+  B.src = mval('ecSrc') === 'own' ? 'own' : '';
   logH(B.farmerId,'Na-update ang gastos ng batch', B.name);
   saveDB(); refresh(); openEcon(id);
   toast('Na-save.','good');
@@ -3026,6 +3535,868 @@ function openFCR(id){
     '<button class="btn" onclick="openEcon(\''+id+'\')">Gastos at benta</button>');
 }
 
+/* ================================================================
+   FARM LEDGER — gastos, kita at puhunan ng buong babuyan
+   ----------------------------------------------------------------
+   Basis: the owner's HOG PRODUCTION ASSUMPTION workbook
+     FS for SOW       -> cost per piglet, SRP = cost x (1 + ROI)
+     FS_Fattening     -> cost per kg live weight, income per head/cycle
+     FS_for Marketing -> sell live vs. sell as pork (recovery, offal,
+                         slaughterhouse charges)
+   The owner enters ACTUAL amounts. Building / equipment / breeder
+   values become depreciation (value - salvage) / years, the same
+   way the workbook spreads them per cycle.
+
+   Storage: DB.ledger[farmerId][entryId] = entry | null (deleted).
+   Entries sync per item through the farm's state/main document,
+   exactly like task ticks (see markPending / applyState / cloudPush),
+   so no new Firestore collection or rule is needed.
+   ================================================================ */
+var LX_CATS = [
+  {k:'feed',  t:'Pakain'},
+  {k:'elec',  t:'Kuryente'},
+  {k:'water', t:'Tubig'},
+  {k:'labor', t:'Trabaho / sahod'},
+  {k:'trans', t:'Transportasyon'},
+  {k:'vet',   t:'Gamot, bakuna, bitamina'},
+  {k:'ess',   t:'Iba pang kailangan (disinfectant, sabon, gamit)'},
+  {k:'other', t:'Iba pa'}
+];
+var LX_FEEDS = [['booster','Booster'],['prestarter','Pre-starter'],['starter','Starter'],['grower','Grower'],
+  ['finisher','Finisher'],['gestating','Gestating (buntis)'],['lactating','Lactating (nagpapasuso)'],['other','Iba pa']];
+var LX_INC = [
+  {k:'piglet', t:'Benta ng biik'},
+  {k:'cull',   t:'Benta ng tinanggal na inahin o barako'},
+  {k:'other',  t:'Iba pang kita (abono, atbp.)'}
+];
+var LX_ASSET = [
+  {k:'building', t:'Kulungan / gusali', y:3},
+  {k:'equip',    t:'Kagamitan (feeder, drinker, generator)', y:3},
+  {k:'breeder',  t:'Inahin o barakong binili', y:3}
+];
+var LX_UNITS = {sow:'Inahin at biik', fat:'Palakihin', all:'Buong babuyan'};
+/* every cost line in the statements, in the workbook's order */
+var FS_COST = [
+  {k:'piglet', t:'Biik (binili o sariling anak)'},
+  {k:'amort',  t:'Amortization ng inahin/barako'},
+  {k:'feed',   t:'Pakain'},
+  {k:'vet',    t:'Gamot, bakuna, bitamina'},
+  {k:'elec',   t:'Kuryente'},
+  {k:'water',  t:'Tubig'},
+  {k:'util',   t:'Kuryente at tubig'},
+  {k:'depr',   t:'Depreciation ng kulungan at gamit'},
+  {k:'labor',  t:'Trabaho / sahod'},
+  {k:'trans',  t:'Transportasyon'},
+  {k:'ess',    t:'Iba pang kailangan'},
+  {k:'other',  t:'Iba pa'}
+];
+var ECON_VER = 0;
+
+function lxT(list, k){ var x = list.filter(function(e){ return e.k === k; })[0]; return x ? x.t : k; }
+function ledgerMap(fid){
+  DB.ledger = DB.ledger || {};
+  return DB.ledger[fid] || (DB.ledger[fid] = {});
+}
+/* entries of one farm, or of every farm on this device when fid is empty */
+function ledgerAll(fid){
+  var out = [], L = DB.ledger || {};
+  Object.keys(L).forEach(function(f){
+    if(fid ? f !== fid : !findFarmer(f)) return;
+    var m = L[f] || {};
+    for(var id in m){ var e = m[id]; if(e && typeof e === 'object') out.push(e); }
+  });
+  return out;
+}
+function ledgerPut(fid, e){
+  e.farmerId = fid;
+  ledgerMap(fid)[e.id] = e;
+  markPending(fid, 'l:'+e.id);
+}
+function ledgerDel(fid, id){
+  ledgerMap(fid)[id] = null;
+  markPending(fid, 'l:'+id);
+}
+/* anything that arrives from the cloud or a backup file is rebuilt from known fields */
+function cleanLedger(v, id, fid){
+  if(!v || typeof v !== 'object' || !safeId(id)) return null;
+  var str = function(x, n){ return typeof x === 'string' ? x.slice(0, n || 120) : ''; };
+  var k = ['exp','inc','asset'].indexOf(v.k) >= 0 ? v.k : 'exp';
+  var unit = LX_UNITS[v.unit] ? v.unit : 'all';
+  var d = /^\d{4}-\d{2}-\d{2}$/.test(v.date || '') ? v.date : todayStr();
+  return {id:id, farmerId:fid, k:k, date:d, cat:str(v.cat, 20), unit:unit,
+    bid: safeId(v.bid) ? v.bid : '', feed:str(v.feed, 20),
+    bags:num(v.bags), kgBag:num(v.kgBag), kg:num(v.kg), head:num(v.head),
+    amt:num(v.amt), value:num(v.value), salvage:num(v.salvage), years:num(v.years),
+    name:str(v.name, 80), note:str(v.note, 200), by:str(v.by, 60)};
+}
+
+/* ---------- dates ---------- */
+function ymOf(d){ return d.slice(0, 7); }
+function minD(a, b){ return a < b ? a : b; }
+function maxD(a, b){ return a > b ? a : b; }
+function overlapDays(a1, b1, a2, b2){
+  var a = maxD(a1, a2), b = minD(b1, b2);
+  return b < a ? 0 : daysBetween(a, b) + 1;
+}
+function monthEnd(ym){
+  var y = +ym.slice(0,4), m = +ym.slice(5,7);
+  var nx = m === 12 ? (y+1)+'-01-01' : y+'-'+pad2(m+1)+'-01';
+  return addDays(nx, -1);
+}
+function monthList(from, to){
+  var out = [], ym = ymOf(from), end = ymOf(to), guard = 0;
+  while(ym <= end && guard++ < 600){
+    out.push({ym:ym, a:maxD(ym+'-01', from), b:minD(monthEnd(ym), to)});
+    ym = ymOf(addDays(monthEnd(ym), 1));
+  }
+  return out;
+}
+var MONTHS_TL = ['Ene','Peb','Mar','Abr','May','Hun','Hul','Ago','Set','Okt','Nob','Dis'];
+function ymLabel(ym){ return MONTHS_TL[+ym.slice(5,7) - 1] + ' ' + ym.slice(2,4); }
+
+/* depreciation of one asset over [from, to] */
+function assetLife(e){ return Math.max(1, num(e.years, 3)) * 365; }
+function assetDep(e, from, to){
+  var daily = Math.max(0, num(e.value) - num(e.salvage)) / assetLife(e);
+  return daily * overlapDays(from, to, e.date, addDays(e.date, assetLife(e) - 1));
+}
+function batchEnd(B){
+  var sales = B.sales || [];
+  if(num(B.head) <= 0 && sales.length) return sales.reduce(function(m, x){ return x.date > m ? x.date : m; }, B.start);
+  return todayStr();
+}
+function batchHeads(B){
+  return Math.max(num(B.headStart), num(B.head) + sum(B.sales || [], function(s){ return s.head; }));
+}
+var BATCH_EXP_CAT = {feed:'feed', vet:'vet', labor:'labor', util:'util', trans:'trans', other:'other'};
+var LX_TO_PART = {feed:'feed', elec:'util', water:'util', labor:'labor', trans:'trans', vet:'vet', ess:'other', other:'other'};
+
+/* share of the shared ("buong babuyan") costs that belongs to the
+   fattening unit: by feed spending, else by feed eaten per head */
+function fatShareOf(fid, bs, es){
+  var fat = 0, sow = 0;
+  es.forEach(function(e){
+    if(e.k !== 'exp' || e.cat !== 'feed') return;
+    if(e.bid || e.unit === 'fat') fat += num(e.amt); else if(e.unit === 'sow') sow += num(e.amt);
+  });
+  bs.forEach(function(B){ (B.exp || []).forEach(function(x){ if(x.type === 'feed') fat += num(x.amt); }); });
+  if(fat + sow > 0) return fat / (fat + sow);
+  var sows = DB.sows.filter(function(s){ return s.farmerId === fid && s.active !== false; }).length;
+  var heads = sum(bs, function(B){ return num(B.head); });
+  if(sows + heads > 0) return heads*2 / (heads*2 + sows*2.6);   // ~2 kg vs ~2.6 kg feed a day
+  return 0.5;
+}
+
+/* Shared fattening costs (utilities, labour, depreciation ... not tied to a
+   batch) are spread over the batches in the pen each month by head-days,
+   like the workbook's "utilities / 5 heads". Cached until data changes. */
+var ALLOC = {ver:-1, map:{}, byBid:{}};
+function fatAlloc(){
+  if(ALLOC.ver === ECON_VER) return ALLOC;
+  var map = {}, byBid = {};
+  var farmIds = {};
+  DB.batches.forEach(function(B){ if(B.active !== false) farmIds[B.farmerId] = 1; });
+  Object.keys(farmIds).forEach(function(fid){
+    var es = ledgerAll(fid);
+    es.forEach(function(e){ if(e.k === 'exp' && e.bid) (byBid[e.bid] = byBid[e.bid] || []).push(e); });
+    var bs = DB.batches.filter(function(B){ return B.farmerId === fid && B.active !== false; });
+    if(!bs.length) return;
+    var share = fatShareOf(fid, bs, es);
+    var first = bs.reduce(function(m, B){ return B.start < m ? B.start : m; }, todayStr());
+    monthList(first, todayStr()).forEach(function(M){
+      var over = 0;
+      es.forEach(function(e){
+        if(e.k === 'exp' && !e.bid && e.unit !== 'sow' && e.date >= M.a && e.date <= M.b)
+          over += num(e.amt) * (e.unit === 'all' ? share : 1);
+        if(e.k === 'asset' && e.cat !== 'breeder' && e.unit !== 'sow')
+          over += assetDep(e, M.a, M.b) * (e.unit === 'all' ? share : 1);
+      });
+      if(over <= 0) return;
+      var hd = bs.map(function(B){ return batchHeads(B) * overlapDays(M.a, M.b, B.start, batchEnd(B)); });
+      var tot = sum(hd);
+      if(tot <= 0) return;
+      bs.forEach(function(B, i){ if(hd[i] > 0) map[B.id] = (map[B.id] || 0) + over * hd[i] / tot; });
+    });
+  });
+  ALLOC = {ver:ECON_VER, map:map, byBid:byBid};
+  return ALLOC;
+}
+
+/* ---------- period ---------- */
+var PERIODS = [
+  {k:'12m', t:'Huling 12 buwan'}, {k:'6m', t:'Huling 6 buwan'}, {k:'3m', t:'Huling 3 buwan'},
+  {k:'ytd', t:'Ngayong taon'}, {k:'all', t:'Lahat ng tala'}
+];
+function periodRange(k){
+  var t = todayStr();
+  if(k === 'ytd') return {from:t.slice(0,4)+'-01-01', to:t};
+  if(k === 'all'){
+    var first = t;
+    DB.batches.forEach(function(B){ if(B.start && B.start < first) first = B.start; });
+    DB.litters.forEach(function(L){ if(L.farrowDate && L.farrowDate < first) first = L.farrowDate; });
+    ledgerAll(scopeId()).forEach(function(e){ if(e.date < first) first = e.date; });
+    return {from:first, to:t};
+  }
+  var n = k === '6m' ? 6 : k === '3m' ? 3 : 12;
+  var d = new Date(); d.setMonth(d.getMonth() - n); d.setDate(d.getDate() + 1);
+  return {from:d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()), to:t};
+}
+
+/* ================================================================
+   FINANCIAL STATEMENTS for a period (one farm, or all farms)
+   ================================================================ */
+function newUnit(){
+  var c = {}; FS_COST.forEach(function(x){ c[x.k] = 0; });
+  return {cost:c, rev:{sales:0, piglet:0, cull:0, transfer:0, other:0}, tc:0, tr:0, net:0};
+}
+function farmFS(fid, from, to, P){
+  var R = {from:from, to:to, sow:newUnit(), fat:newUnit(), months:{}, mlist:[],
+           soldHead:0, soldKg:0, pigSold:0, cullHead:0, hasLedger:false, hasAssets:false, feedKg:0};
+  var mons = monthList(maxD(from, ymOf(addDays(to, -730))+'-01'), to);   // chart shows at most 24 months
+  mons.forEach(function(M){ R.months[M.ym] = {ym:M.ym, cost:0, rev:0}; R.mlist.push(M.ym); });
+  var farmIds = fid ? [fid] : DB.farmers.filter(function(f){ return f.active !== false; }).map(function(f){ return f.id; });
+
+  function inP(d){ return d && d >= from && d <= to; }
+  function mAdd(d, key, v){ var m = R.months[ymOf(d)]; if(m) m[key] += v; }
+  farmIds.forEach(function(f){
+    var es = ledgerAll(f);
+    var bs = DB.batches.filter(function(B){ return B.farmerId === f && B.active !== false; });
+    var share = fatShareOf(f, bs, es);
+    if(es.length) R.hasLedger = true;
+    function cost(unit, cat, amt, d){
+      if(amt <= 0) return;
+      if(unit === 'all'){ R.fat.cost[cat] += amt*share; R.sow.cost[cat] += amt*(1-share); }
+      else R[unit].cost[cat] += amt;
+      if(d) mAdd(d, 'cost', amt);
+    }
+    es.forEach(function(e){
+      if(e.k === 'exp' && inP(e.date)){
+        cost(e.bid ? 'fat' : e.unit, R.sow.cost.hasOwnProperty(e.cat) ? e.cat : 'other', num(e.amt), e.date);
+        if(e.cat === 'feed') R.feedKg += num(e.kg);
+      }
+      if(e.k === 'inc' && inP(e.date)){
+        var a = num(e.amt);
+        if(e.cat === 'piglet'){ R.sow.rev.piglet += a; R.pigSold += num(e.head); }
+        else if(e.cat === 'cull'){ R.sow.rev.cull += a; R.cullHead += num(e.head); }
+        else { R.fat.rev.other += a*share; R.sow.rev.other += a*(1-share); }
+        mAdd(e.date, 'rev', a);
+      }
+      if(e.k === 'asset'){
+        R.hasAssets = true;
+        var dep = assetDep(e, from, to);
+        if(e.cat === 'breeder') R.sow.cost.amort += dep;
+        else if(e.unit === 'all'){ R.fat.cost.depr += dep*share; R.sow.cost.depr += dep*(1-share); }
+        else R[e.unit].cost.depr += dep;
+        mons.forEach(function(M){ R.months[M.ym].cost += assetDep(e, M.a, M.b); });
+      }
+    });
+    bs.forEach(function(B){
+      (B.exp || []).forEach(function(x){
+        if(!inP(x.date)) return;
+        cost('fat', BATCH_EXP_CAT[x.type] || 'other', num(x.amt), x.date);
+        if(x.type === 'feed') R.feedKg += num(x.kg);
+      });
+      if(inP(B.start) && num(B.pigletPrice) > 0){
+        var pc = num(B.pigletPrice) * batchHeads(B);
+        /* own piglets: a cost of the fattening unit and income of the sow unit,
+           so it is left out of the farm's monthly cash chart */
+        cost('fat', 'piglet', pc, B.src === 'own' ? null : B.start);
+        if(B.src === 'own'){ R.sow.rev.transfer += pc; }
+      }
+      (B.sales || []).forEach(function(s){
+        if(!inP(s.date)) return;
+        var v = num(s.kg)*num(s.price);
+        R.fat.rev.sales += v; R.soldHead += num(s.head); R.soldKg += num(s.kg);
+        mAdd(s.date, 'rev', v);
+      });
+    });
+  });
+  ['sow','fat'].forEach(function(u){
+    var U = R[u];
+    U.tc = sum(FS_COST, function(x){ return U.cost[x.k]; });
+    U.tr = U.rev.sales + U.rev.piglet + U.rev.cull + U.rev.transfer + U.rev.other;
+    U.net = U.tr - U.tc;
+  });
+  /* the transfer of own piglets is income for one unit and cost for the other: it cancels for the farm */
+  R.tc = R.sow.tc + R.fat.tc - R.sow.rev.transfer;
+  R.tr = R.sow.tr + R.fat.tr - R.sow.rev.transfer;
+  R.net = R.tr - R.tc;
+  R.feed = R.sow.cost.feed + R.fat.cost.feed;
+  R.feedShare = R.tc > 0 ? R.feed / R.tc * 100 : null;
+  R.vet = R.sow.cost.vet + R.fat.cost.vet;
+  return R;
+}
+
+/* the sow side, per piglet — the workbook's "FS for SOW" */
+function sowMetrics(R, Hs, fid, P){
+  var lits = DB.litters.filter(function(L){ return L.active !== false && (!fid || L.farmerId === fid); });
+  var M = {};
+  var born = lits.filter(function(L){ return L.farrowDate >= R.from && L.farrowDate <= R.to; });
+  var weaned = lits.filter(function(L){ return L.weanDate && L.weanDate >= R.from && L.weanDate <= R.to; });
+  M.litters = born.length;
+  M.bornAlive = sum(born, function(L){ return L.alive; });
+  M.weaned = sum(weaned, function(L){ return L.weanCount; });
+  M.piglets = M.weaned || Math.round(M.bornAlive * (1 - (Hs.pwm !== null ? Hs.pwm : 10)/100));
+  M.pigletsEst = !M.weaned && M.piglets > 0;
+  M.cost = R.sow.tc;
+  M.perPiglet = M.piglets > 0 && M.cost > 0 ? M.cost / M.piglets : null;
+  M.srp = M.perPiglet ? M.perPiglet * (1 + P.roi/100) : null;
+  M.price = R.pigSold > 0 ? R.sow.rev.piglet / R.pigSold : null;
+  var ownB = DB.batches.filter(function(B){ return B.src === 'own' && num(B.pigletPrice) > 0 && (!fid || B.farmerId === fid); });
+  if(M.price === null && ownB.length) M.price = avg(ownB.map(function(B){ return num(B.pigletPrice); }));
+  M.sellAt = M.price !== null ? M.price : M.srp;
+  M.incPiglet = M.perPiglet && M.sellAt ? M.sellAt - M.perPiglet : null;
+  var perLitter = Hs.weanCount !== null ? Hs.weanCount : (Hs.bornAlive !== null ? Hs.bornAlive*0.9 : null);
+  M.perLitter = perLitter;
+  M.incCycle = M.incPiglet !== null && perLitter ? M.incPiglet * perLitter : null;
+  M.incYear = M.incCycle !== null ? M.incCycle * Hs.lsy : null;
+  M.incMonth = M.incYear !== null ? M.incYear / 12 : null;
+  return M;
+}
+
+/* the fattening side, per kg and per head — the workbook's "FS_Fattening" */
+function fatMetrics(econs, R, P){
+  var M = {};
+  var live = econs.filter(function(E){ return E.B.start <= R.to && E.endDate >= R.from && E.be && (E.hasCosts || E.cost.share > 0); });
+  M.n = live.length;
+  M.costTotal = sum(live, function(E){ return E.projCost; });
+  M.kg = sum(live, function(E){ return E.sellKg; });
+  M.head = sum(live, function(E){ return E.sellHead; });
+  M.perKg = M.kg > 0 ? M.costTotal / M.kg : null;
+  M.perHead = M.head > 0 ? M.costTotal / M.head : null;
+  M.feedPart = M.costTotal > 0 ? sum(live, function(E){ return E.cost.feed + E.feedLeftCost; }) / M.costTotal * 100 : null;
+  M.srp = M.perKg ? M.perKg * (1 + P.roi/100) : null;
+  M.kgEach = M.head > 0 ? M.kg / M.head : P.target;
+  M.incKg = M.perKg && P.mkt ? P.mkt - M.perKg : null;
+  M.incHead = M.incKg !== null ? M.incKg * M.kgEach : null;
+  var headsPerCycle = M.n ? M.head / M.n : 0;
+  M.incCycle = M.incHead !== null ? M.incHead * headsPerCycle : null;
+  var cyc = avg(live.map(function(E){ return E.daysOn + E.daysLeft; }));
+  M.cycleDays = cyc;
+  M.incMonth = M.incCycle !== null && cyc ? M.incCycle / (cyc/30.4) : null;
+  M.headsPerCycle = headsPerCycle;
+  /* stock still in the pen, valued at today's market price */
+  M.stockHead = sum(econs.filter(function(E){ return !E.finished; }), function(E){ return E.headNow; });
+  M.stockVal = P.mkt ? sum(econs.filter(function(E){ return !E.finished; }), function(E){ return E.headNow*E.kgNow*P.mkt; }) : null;
+  return M;
+}
+
+/* the workbook's "FS_for Marketing": sell live, or slaughter and sell pork */
+function marketCalc(P){
+  var live = P.target, fgp = P.mkt;
+  if(!(live > 0) || !(fgp > 0)) return null;
+  var M = {live:live, fgp:fgp, recov:P.recov, pork:P.pork, offal:P.offal};
+  M.fee = P.fee > 0 ? P.fee : (live >= 100 ? 670 : 470);
+  M.cost = live * fgp;                         // value of the live pig
+  M.yield = live * P.recov / 100;              // kg of pork
+  M.costPork = M.yield > 0 ? M.cost / M.yield : 0;
+  M.incKg = P.pork - M.costPork;
+  M.incCarcass = M.incKg * M.yield;
+  M.extra = M.incCarcass + P.offal - M.fee;   // above selling the pig live
+  return M;
+}
+
+/* ---------------- ledger: forms ---------------- */
+function canEditFarm(){ return !(isAdmin() && !scopeId()); }
+function lxUnitOptions(sel){
+  var bs = mine(DB.batches).filter(function(B){ return num(B.head) > 0; });
+  return '<option value="all"'+(sel==='all'?' selected':'')+'>Buong babuyan (hatiin)</option>'+
+    '<option value="sow"'+(sel==='sow'?' selected':'')+'>Inahin at biik</option>'+
+    '<option value="fat"'+(sel==='fat'?' selected':'')+'>Palakihin (lahat ng batch)</option>'+
+    bs.map(function(B){ return '<option value="b:'+esc(B.id)+'">Palakihin — '+esc(B.name)+'</option>'; }).join('');
+}
+function openLedgerForm(kind){
+  var sid = scopeId();
+  if(!sid) return toast('Pumili muna ng babuyan sa itaas.','bad');
+  var body = '', title = '';
+  if(kind === 'exp'){
+    title = 'Itala ang gastos';
+    body =
+      '<div class="f2">'+
+        '<div class="field"><label for="lxCat">Uri ng gastos</label><select id="lxCat" onchange="lxToggle()">'+
+          LX_CATS.map(function(c){ return '<option value="'+c.k+'">'+esc(c.t)+'</option>'; }).join('')+'</select></div>'+
+        '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" value="'+todayStr()+'"></div>'+
+      '</div>'+
+      '<div class="field"><label for="lxUnit">Para saan</label><select id="lxUnit">'+lxUnitOptions('all')+'</select>'+
+        '<div class="hint">Kapag para sa isang batch, papasok ito sa FCR at break-even ng batch na iyon.</div></div>'+
+      '<div id="lxFeedBox">'+
+        '<div class="field"><label for="lxFeed">Uri ng pakain</label><select id="lxFeed">'+
+          LX_FEEDS.map(function(f){ return '<option value="'+f[0]+'">'+esc(f[1])+'</option>'; }).join('')+'</select></div>'+
+        '<div class="f3">'+
+          '<div class="field"><label for="lxBags">Ilang sako</label><input id="lxBags" type="number" min="0" step="0.5" oninput="lxCalc()"></div>'+
+          '<div class="field"><label for="lxKgBag">Kg kada sako</label><input id="lxKgBag" type="number" min="1" step="1" value="50" oninput="lxCalc()"></div>'+
+          '<div class="field"><label for="lxPrice">Presyo kada sako (₱)</label><input id="lxPrice" type="number" min="0" step="1" oninput="lxCalc()"></div>'+
+        '</div>'+
+        '<div class="note" id="lxFeedOut" style="margin-bottom:14px">Ilagay ang bilang ng sako at presyo.</div>'+
+      '</div>'+
+      '<div id="lxAmtBox" class="hide"><div class="field"><label for="lxAmt">Halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01"></div></div>'+
+      '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200" placeholder="Hal. Meralco Nobyembre, Agrivet ni Juan"></div>';
+  } else if(kind === 'inc'){
+    title = 'Itala ang kita';
+    body =
+      '<div class="f2">'+
+        '<div class="field"><label for="lxCat">Uri ng kita</label><select id="lxCat" onchange="lxToggle()">'+
+          LX_INC.map(function(c){ return '<option value="'+c.k+'">'+esc(c.t)+'</option>'; }).join('')+'</select></div>'+
+        '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" value="'+todayStr()+'"></div>'+
+      '</div>'+
+      '<div id="lxHeadBox" class="f2">'+
+        '<div class="field"><label for="lxHead">Ilang ulo</label><input id="lxHead" type="number" min="1" step="1" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxEach">Presyo kada ulo (₱)</label><input id="lxEach" type="number" min="0" step="1" oninput="lxCalc()"></div>'+
+      '</div>'+
+      '<div class="field"><label for="lxAmt">Kabuuang halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01"></div>'+
+      '<div class="hint" style="margin-top:-8px;margin-bottom:12px">Ang benta ng palakihin ay itala sa "Gastos at benta" ng batch para pumasok sa ADG at break-even.</div>'+
+      '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200" placeholder="Hal. Mang Ben, 10 biik"></div>';
+  } else {
+    title = 'Puhunan: kulungan, gamit, inahin';
+    body =
+      '<p class="small muted">Gaya ng sa workbook: ang halaga ay hinahati sa bilang ng taon na gagamitin (depreciation). '+
+        'Hal. kulungan ₱25,000 sa 3 taon = ₱8,333 kada taon.</p>'+
+      '<div class="f2">'+
+        '<div class="field"><label for="lxCat">Uri</label><select id="lxCat" onchange="lxToggle()">'+
+          LX_ASSET.map(function(c){ return '<option value="'+c.k+'">'+esc(c.t)+'</option>'; }).join('')+'</select></div>'+
+        '<div class="field"><label for="lxDate">Petsa ng bili o gawa</label><input id="lxDate" type="date" value="'+todayStr()+'"></div>'+
+      '</div>'+
+      '<div class="field"><label for="lxName">Pangalan</label><input id="lxName" type="text" maxlength="80" placeholder="Hal. Kulungan ng palakihin, Inahin S-03"></div>'+
+      '<div class="f3">'+
+        '<div class="field"><label for="lxValue">Halaga (₱)</label><input id="lxValue" type="number" min="0" step="1"></div>'+
+        '<div class="field"><label for="lxSalv">Halaga sa dulo (₱)</label><input id="lxSalv" type="number" min="0" step="1" value="0">'+
+          '<div class="hint">Hal. presyo ng inahin kapag kinatay</div></div>'+
+        '<div class="field"><label for="lxYears">Ilang taon gagamitin</label><input id="lxYears" type="number" min="1" max="30" step="1" value="3"></div>'+
+      '</div>'+
+      '<div class="field" id="lxUnitBox"><label for="lxUnit">Para saan</label><select id="lxUnit">'+
+        '<option value="all">Buong babuyan (hatiin)</option><option value="sow">Inahin at biik</option><option value="fat">Palakihin</option></select></div>'+
+      '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200"></div>';
+  }
+  body += '<div class="err" id="lxErr"></div>';
+  openModal(title, body,
+    '<button class="btn ghost" onclick="closeModal()">Kanselahin</button>'+
+    '<button class="btn" onclick="saveLedger(\''+kind+'\')">I-save</button>');
+  lxToggle();
+}
+function lxShow(id, on){ var e = document.getElementById(id); if(e) e.classList.toggle('hide', !on); }
+function lxToggle(){
+  var c = mval('lxCat');
+  lxShow('lxFeedBox', c === 'feed');
+  lxShow('lxAmtBox', c !== 'feed');
+  lxShow('lxHeadBox', c === 'piglet' || c === 'cull');
+  lxShow('lxUnitBox', c !== 'breeder');
+  lxCalc();
+}
+function lxCalc(){
+  var c = mval('lxCat');
+  if(c === 'feed'){
+    var bags = num(mval('lxBags')), kgb = num(mval('lxKgBag'), 50), pr = num(mval('lxPrice'));
+    var o = document.getElementById('lxFeedOut');
+    if(o) o.innerHTML = bags > 0 && pr > 0
+      ? '<strong>'+php(bags*pr)+'</strong>'+f1(bags*kgb)+' kg pakain · '+php(pr/Math.max(kgb,1))+' kada kilo'
+      : 'Ilagay ang bilang ng sako at presyo.';
+  }
+  if(c === 'piglet' || c === 'cull'){
+    var h = num(mval('lxHead')), e = num(mval('lxEach'));
+    if(h > 0 && e > 0){ var a = document.getElementById('lxAmt'); if(a) a.value = (h*e).toFixed(2); }
+  }
+}
+function saveLedger(kind){
+  merr('lxErr','');
+  var sid = scopeId(); if(!sid) return;
+  var d = mval('lxDate'), cat = mval('lxCat');
+  if(!d) return merr('lxErr','Kailangan ang petsa.');
+  if(d > todayStr()) return merr('lxErr','Hindi pwedeng petsa sa hinaharap.');
+  var e = {id:uid('lx'), k:kind, date:d, cat:cat, unit:'all', bid:'', feed:'', bags:0, kgBag:0, kg:0, head:0,
+           amt:0, value:0, salvage:0, years:0, name:'', note:mval('lxNote'), by:S && S.role === 'admin' ? 'admin' : ''};
+  var label = '';
+  if(kind === 'exp'){
+    var u = mval('lxUnit');
+    if(u.indexOf('b:') === 0){ e.bid = u.slice(2); e.unit = 'fat'; if(!getBatch(e.bid)) return merr('lxErr','Hindi makita ang batch.'); }
+    else e.unit = LX_UNITS[u] ? u : 'all';
+    if(cat === 'feed'){
+      e.feed = mval('lxFeed'); e.bags = num(mval('lxBags')); e.kgBag = num(mval('lxKgBag'), 50);
+      var pr = num(mval('lxPrice'));
+      if(e.bags <= 0) return merr('lxErr','Ilagay kung ilang sako.');
+      if(pr <= 0) return merr('lxErr','Ilagay ang presyo kada sako.');
+      if(e.kgBag <= 0 || e.kgBag > 100) return merr('lxErr','Suriin ang kg kada sako.');
+      e.kg = e.bags * e.kgBag; e.amt = Math.round(e.bags * pr * 100)/100;
+    } else {
+      e.amt = num(mval('lxAmt'));
+      if(e.amt <= 0) return merr('lxErr','Ilagay ang halaga.');
+    }
+    label = lxT(LX_CATS, cat);
+  } else if(kind === 'inc'){
+    e.head = num(mval('lxHead')); e.amt = num(mval('lxAmt'));
+    if(e.amt <= 0) return merr('lxErr','Ilagay ang halaga.');
+    if((cat === 'piglet' || cat === 'cull') && e.head <= 0) return merr('lxErr','Ilagay kung ilang ulo.');
+    e.unit = cat === 'other' ? 'all' : 'sow';
+    label = lxT(LX_INC, cat);
+  } else {
+    e.name = mval('lxName'); e.value = num(mval('lxValue')); e.salvage = num(mval('lxSalv')); e.years = num(mval('lxYears'), 3);
+    e.unit = cat === 'breeder' ? 'sow' : (LX_UNITS[mval('lxUnit')] ? mval('lxUnit') : 'all');
+    if(e.value <= 0) return merr('lxErr','Ilagay ang halaga.');
+    if(e.salvage >= e.value) return merr('lxErr','Dapat mas mababa ang halaga sa dulo kaysa sa halaga.');
+    if(e.years < 1 || e.years > 30) return merr('lxErr','Ilagay ang bilang ng taon (1–30).');
+    e.amt = e.value;
+    label = lxT(LX_ASSET, cat)+(e.name ? ' — '+e.name : '');
+  }
+  ledgerPut(sid, e);
+  logH(sid, kind === 'inc' ? 'Nagtala ng kita' : kind === 'asset' ? 'Nagtala ng puhunan' : 'Nagtala ng gastos', label+' — '+php(e.amt));
+  saveDB(); closeModal(); refresh();
+  toast('Naitala: '+label+' '+php(e.amt), 'good');
+}
+function delLedger(fid, id){
+  if(!safeId(fid) || !safeId(id)) return;
+  var e = ledgerMap(fid)[id]; if(!e) return;
+  confirmBox('Burahin ang tala', 'Aalisin ang <b>'+esc(php(e.amt))+'</b> ('+esc(fmtShort(e.date))+').', 'Burahin', function(){
+    ledgerDel(fid, id);
+    logH(fid, 'Binura ang tala ng gastos/kita', php(e.amt));
+    saveDB(); refresh();
+  });
+}
+
+/* ---------------- charts ---------------- */
+function phpK(n){
+  n = num(n); var a = Math.abs(n), s = n < 0 ? '−₱' : '₱';
+  if(a >= 1e6) return s + (a/1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M';
+  if(a >= 1e3) return s + (a/1e3).toFixed(a >= 1e4 ? 0 : 1) + 'k';
+  return s + Math.round(a);
+}
+function vizTip(evt, html){
+  var t = document.getElementById('vizTip');
+  if(!t){ t = document.createElement('div'); t.id = 'vizTip'; t.className = 'viz-tip'; document.body.appendChild(t); }
+  if(!html){ t.style.opacity = '0'; return; }
+  t.innerHTML = html; t.style.opacity = '1';
+  var x = evt.clientX, y = evt.clientY, w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w/2)) + 'px';
+  t.style.top = Math.max(8, y - h - 14) + 'px';
+}
+function vizTipFor(el, evt){ vizTip(evt, decodeURIComponent(el.getAttribute('data-tip') || '')); }
+
+/* production flow: how many animals moved through each stage in the period */
+function flowHtml(R, fid){
+  function f(arr){ return arr.filter(function(r){ return r.active !== false && (!fid || r.farmerId === fid); }); }
+  function inP(d){ return d && d >= R.from && d <= R.to; }
+  var sows = f(DB.sows), brs = f(DB.breedings), lits = f(DB.litters), bats = f(DB.batches);
+  var svc = brs.filter(function(b){ return inP(b.serviceDate); });
+  var svcFail = svc.filter(function(b){ return b.result === 'not-pregnant' || b.result === 'aborted'; }).length;
+  var far = lits.filter(function(L){ return inP(L.farrowDate); });
+  var born = sum(far, function(L){ return L.alive; }), dead = sum(far, function(L){ return num(L.still) + num(L.mummy); });
+  var wl = lits.filter(function(L){ return L.weanDate && inP(L.weanDate); });
+  var wean = sum(wl, function(L){ return L.weanCount; });
+  var preLoss = Math.max(0, sum(wl, function(L){ return L.alive; }) - wean);
+  var inB = bats.filter(function(B){ return inP(B.start); });
+  var into = sum(inB, function(B){ return batchHeads(B); });
+  var own = sum(inB.filter(function(B){ return B.src === 'own'; }), function(B){ return batchHeads(B); });
+  var fatLoss = sum(bats.filter(function(B){ return B.start <= R.to && batchEnd(B) >= R.from; }), function(B){
+    return Math.max(0, batchHeads(B) - num(B.head) - sum(B.sales || [], function(s){ return s.head; })); });
+  var sold = R.soldHead + R.pigSold;
+  var nursing = sum(lits.filter(function(L){ return !L.weanDate; }), function(L){ return L.alive; });
+  var stages = [
+    {t:'Inahin', s:'aktibo ngayon', n:sows.length},
+    {t:'Kinasta', s:'bilang ng kasta', n:svc.length, loss:svcFail, lt:'hindi nabuntis o nalaglag'},
+    {t:'Nanganak', s:'bilang ng anakan', n:far.length},
+    {t:'Biik na buhay', s:'isinilang', n:born, loss:dead, lt:'patay o mummified sa pagsilang'},
+    {t:'Nawalay', s:'biik na nawalay', n:wean, loss:preLoss, lt:'namatay bago walay'},
+    {t:'Palakihin', s:own ? own+' sariling anak, '+(into-own)+' binili' : 'pumasok sa palakihin', n:into, loss:fatLoss, lt:'namatay sa palakihin'},
+    {t:'Naibenta', s:R.pigSold ? R.soldHead+' palakihin, '+R.pigSold+' biik' : 'ulo', n:sold}
+  ];
+  var max = Math.max.apply(null, stages.map(function(x){ return x.n; }).concat([1]));
+  if(!stages.some(function(x){ return x.n > 0; }))
+    return '<div class="empty"><strong>Wala pang daloy sa panahong ito</strong>Itala ang kasta, panganganak, walay, at batch.</div>';
+  return '<div class="flow">'+stages.map(function(x, i){
+      var w = Math.max(x.n > 0 ? 3 : 0, x.n/max*100);
+      var tip = '<b>'+esc(x.t)+'</b><br>'+x.n+' — '+esc(x.s)+(x.loss ? '<br><span style="color:#ffb4ae">−'+x.loss+' '+esc(x.lt)+'</span>' : '');
+      return '<div class="flow-row" data-tip="'+encodeURIComponent(tip)+'" onpointerenter="vizTipFor(this,event)" onpointermove="vizTipFor(this,event)" onpointerleave="vizTip(event,\'\')">'+
+        '<div class="flow-l"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>'+
+        '<div class="flow-bar"><i style="width:'+w.toFixed(1)+'%"></i></div>'+
+        '<div class="flow-n mono">'+x.n+'</div>'+
+        (x.loss ? '<div class="flow-loss">−'+x.loss+' '+esc(x.lt)+'</div>' : '')+
+      '</div>'+(i < stages.length-1 ? '<div class="flow-arrow" aria-hidden="true">↓</div>' : '');
+    }).join('')+
+    '<div class="tiny muted mt">Nasa kulungan ngayon: '+nursing+' biik na sumususo · '+
+      sum(bats, function(B){ return num(B.head); })+' palakihin. '+
+      'Ang bawat hanay ay bilang sa panahong pinili, kaya hindi laging magkasunod na grupo ang mga ito.</div></div>';
+}
+
+/* monthly cost vs income — grouped bars, one axis */
+function monthChart(R){
+  var ms = R.mlist.map(function(k){ return R.months[k]; });
+  if(!ms.some(function(m){ return m.cost > 0 || m.rev > 0; }))
+    return '<div class="empty"><strong>Wala pang gastos o kita sa panahong ito</strong>Pindutin ang "+ Gastos" o "+ Kita".</div>';
+  var W = Math.round(Math.max(300, Math.min(640, (window.innerWidth || 640) - 64))), H = W < 480 ? 200 : 230;
+  var L = 46, T = 12, B = 26, Rr = 6, ph = H - T - B, pw = W - L - Rr;
+  var top = Math.max.apply(null, ms.map(function(m){ return Math.max(m.cost, m.rev); }).concat([1]));
+  var mag = Math.pow(10, Math.floor(Math.log10(top))), tick = mag;
+  [0.1,0.2,0.25,0.5,1,2,2.5,5].some(function(f){ tick = f*mag; return Math.ceil(top/tick) <= 5; });
+  var nt = Math.max(1, Math.ceil(top/tick)), ymax = nt*tick;
+  var y = function(v){ return T + ph - v/ymax*ph; };
+  var gw = pw / ms.length, bw = Math.max(3, Math.min(18, (gw - 6)/2 - 1));
+  var svg = '<svg viewBox="0 0 '+W+' '+H+'" class="viz" role="img" aria-label="Gastos at kita kada buwan">';
+  for(var g = 0; g <= nt; g++){
+    var v = tick*g, yy = y(v);
+    svg += '<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+yy+'" y2="'+yy+'" class="viz-grid'+(g===0?' base':'')+'"/>'+
+      '<text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" class="viz-ax">'+phpK(v)+'</text>';
+  }
+  function bar(x, v, cls){
+    if(v <= 0) return '';
+    var h = Math.max(1.5, ph * v/ymax), yy = T + ph - h, r = Math.min(4, bw/2, h);
+    return '<path class="'+cls+'" d="M'+x+','+(T+ph)+'V'+(yy+r)+'Q'+x+','+yy+' '+(x+r)+','+yy+'H'+(x+bw-r)+'Q'+(x+bw)+','+yy+' '+(x+bw)+','+(yy+r)+'V'+(T+ph)+'Z"/>';
+  }
+  var every = Math.max(1, Math.ceil(ms.length / Math.max(3, Math.floor(pw / 52))));
+  ms.forEach(function(m, i){
+    var gx = L + i*gw, cx = gx + gw/2;
+    svg += bar(cx - bw - 1, m.cost, 'viz-cost') + bar(cx + 1, m.rev, 'viz-rev');
+    if(i % every === 0 || i === ms.length-1) svg += '<text x="'+cx+'" y="'+(H-8)+'" text-anchor="middle" class="viz-ax">'+ymLabel(m.ym)+'</text>';
+    var tip = '<b>'+ymLabel(m.ym)+'</b><br>Gastos: '+php(m.cost,0)+'<br>Kita: '+php(m.rev,0)+'<br>Net: <b>'+php(m.rev - m.cost,0)+'</b>';
+    svg += '<rect x="'+gx+'" y="'+T+'" width="'+gw+'" height="'+ph+'" class="viz-hit" data-tip="'+encodeURIComponent(tip)+'" '+
+      'onpointerenter="vizTipFor(this,event)" onpointermove="vizTipFor(this,event)" onpointerleave="vizTip(event,\'\')"/>';
+  });
+  svg += '</svg>';
+  var tc = sum(ms, function(m){ return m.cost; }), tr = sum(ms, function(m){ return m.rev; });
+  return '<div class="viz-legend"><span><i class="sw viz-cost"></i>Gastos <b class="mono">'+php(tc,0)+'</b></span>'+
+      '<span><i class="sw viz-rev"></i>Kita <b class="mono">'+php(tr,0)+'</b></span></div>'+svg+
+    '<details class="mt"><summary class="small">Ipakita bilang talaan</summary><div class="tw mt"><table class="kvt"><thead><tr>'+
+      '<th>Buwan</th><th class="num">Gastos</th><th class="num">Kita</th><th class="num">Net</th></tr></thead><tbody>'+
+      ms.map(function(m){ return '<tr><td>'+ymLabel(m.ym)+'</td><td class="num">'+php(m.cost,0)+'</td><td class="num">'+php(m.rev,0)+'</td>'+
+        '<td class="num" style="color:'+(m.rev-m.cost<0?'var(--red)':'var(--pine)')+'">'+php(m.rev-m.cost,0)+'</td></tr>'; }).join('')+
+    '</tbody></table></div></details>';
+}
+
+/* where the money goes — ranked bars, one hue */
+function costRank(R){
+  var rows = FS_COST.map(function(x){
+    var v = R.sow.cost[x.k] + R.fat.cost[x.k] - (x.k === 'piglet' ? R.sow.rev.transfer : 0);
+    return {t:x.t, v:v};
+  }).filter(function(r){ return r.v > 0.5; }).sort(function(a,b){ return b.v - a.v; });
+  if(!rows.length) return '<div class="empty"><strong>Wala pang gastos</strong>Itala ang gastos para makita kung saan napupunta ang pera.</div>';
+  var tot = sum(rows, function(r){ return r.v; }), max = rows[0].v;
+  return '<div class="rank">'+rows.map(function(r){
+    var pc = r.v/tot*100;
+    return '<div class="rank-row" data-tip="'+encodeURIComponent('<b>'+esc(r.t)+'</b><br>'+php(r.v)+' · '+pc.toFixed(1)+'%')+'" '+
+      'onpointerenter="vizTipFor(this,event)" onpointermove="vizTipFor(this,event)" onpointerleave="vizTip(event,\'\')">'+
+      '<div class="rank-l">'+esc(r.t)+'</div>'+
+      '<div class="rank-bar"><i style="width:'+Math.max(1.5, r.v/max*100).toFixed(1)+'%"></i></div>'+
+      '<div class="rank-v mono">'+phpK(r.v)+' <span class="muted">'+Math.round(pc)+'%</span></div></div>';
+  }).join('')+'</div>'+
+  '<div class="tiny muted mt">Kabuuan: <b class="mono">'+php(tot,0)+'</b>. Sa workbook, 60–71% ng gastos ay pakain.</div>';
+}
+
+/* ---------------- statements (workbook layout) ---------------- */
+function fsRow(t, v, o){
+  o = o || {};
+  return '<tr'+(o.b?' class="fs-total"':'')+'><td>'+(o.ind?'<span style="padding-left:12px"></span>':'')+t+'</td>'+
+    '<td class="num'+(o.neg?' neg':'')+'">'+(v === null || v === undefined ? '—' : (o.raw ? v : php(v)))+'</td></tr>';
+}
+function fsCostRows(U){
+  return FS_COST.filter(function(x){ return U.cost[x.k] > 0.5; })
+    .map(function(x){ return fsRow(esc(x.t), U.cost[x.k], {ind:1}); }).join('');
+}
+function fsSowHtml(R, SM, P){
+  var U = R.sow;
+  if(U.tc <= 0 && U.tr <= 0 && !SM.litters)
+    return '<div class="empty"><strong>Wala pang tala para sa inahin at biik</strong>Itala ang pakain ng inahin (Para saan: Inahin at biik) at ang benta ng biik.</div>';
+  return '<div class="tw"><table class="kvt fs"><tbody>'+
+    '<tr class="fs-h"><td colspan="2">Kita</td></tr>'+
+    (U.rev.piglet ? fsRow('Benta ng biik ('+R.pigSold+' ulo)', U.rev.piglet, {ind:1}) : '')+
+    (U.rev.transfer ? fsRow('Biik na inilipat sa sariling palakihin', U.rev.transfer, {ind:1}) : '')+
+    (U.rev.cull ? fsRow('Benta ng tinanggal na inahin/barako', U.rev.cull, {ind:1}) : '')+
+    (U.rev.other ? fsRow('Iba pang kita (hati)', U.rev.other, {ind:1}) : '')+
+    fsRow('<b>Kabuuang kita</b>', U.tr, {b:1})+
+    '<tr class="fs-h"><td colspan="2">Gastos</td></tr>'+fsCostRows(U)+
+    fsRow('<b>Kabuuang gastos</b>', U.tc, {b:1})+
+    fsRow('<b>'+(U.net >= 0 ? 'Kita (net)' : 'Lugi (net)')+'</b>', U.net, {b:1, neg:U.net < 0})+
+    '<tr class="fs-h"><td colspan="2">Kada biik</td></tr>'+
+    fsRow('Biik na nagawa'+(SM.pigletsEst ? ' <span class="tiny muted">(tantiya mula sa isinilang)</span>' : ' <span class="tiny muted">(nawalay)</span>'), SM.piglets, {raw:1, ind:1})+
+    fsRow('Gastos kada biik', SM.perPiglet, {ind:1})+
+    fsRow('Tamang presyo (gastos + '+P.roi+'% ROI)', SM.srp, {ind:1})+
+    (SM.price !== null ? fsRow('Aktwal na presyo kada biik', SM.price, {ind:1}) : '')+
+    fsRow('Kita kada biik', SM.incPiglet, {ind:1, neg:SM.incPiglet < 0})+
+    fsRow('Kita kada inahin bawat anakan'+(SM.perLitter ? ' <span class="tiny muted">('+f1(SM.perLitter)+' biik)</span>' : ''), SM.incCycle, {ind:1, neg:SM.incCycle < 0})+
+    fsRow('Kita kada inahin bawat taon', SM.incYear, {ind:1, neg:SM.incYear < 0})+
+    fsRow('Kita kada inahin bawat buwan', SM.incMonth, {ind:1, neg:SM.incMonth < 0})+
+  '</tbody></table></div>';
+}
+function fsFatHtml(R, FM, P){
+  var U = R.fat;
+  if(U.tc <= 0 && U.tr <= 0 && !FM.n)
+    return '<div class="empty"><strong>Wala pang tala para sa palakihin</strong>Itala ang presyo ng biik at gastos ng batch.</div>';
+  return '<div class="tw"><table class="kvt fs"><tbody>'+
+    '<tr class="fs-h"><td colspan="2">Kita</td></tr>'+
+    fsRow('Benta ng palakihin ('+R.soldHead+' ulo · '+f1(R.soldKg)+' kg)', U.rev.sales, {ind:1})+
+    (U.rev.other ? fsRow('Iba pang kita (hati)', U.rev.other, {ind:1}) : '')+
+    fsRow('<b>Kabuuang kita</b>', U.tr, {b:1})+
+    '<tr class="fs-h"><td colspan="2">Gastos</td></tr>'+fsCostRows(U)+
+    fsRow('<b>Kabuuang gastos</b>', U.tc, {b:1})+
+    fsRow('<b>'+(U.net >= 0 ? 'Kita (net)' : 'Lugi (net)')+'</b>', U.net, {b:1, neg:U.net < 0})+
+    (FM.stockVal ? fsRow('Halaga ng '+FM.stockHead+' ulo na nasa kulungan pa <span class="tiny muted">(sa '+php(P.mkt)+'/kg)</span>', FM.stockVal, {ind:1}) : '')+
+    '<tr class="fs-h"><td colspan="2">Kada ulo at kada kilo <span class="tiny muted">('+FM.n+' batch, hanggang benta)</span></td></tr>'+
+    fsRow('Gastos kada ulo', FM.perHead, {ind:1})+
+    fsRow('Gastos kada kilo (break-even)', FM.perKg, {ind:1})+
+    fsRow('Tamang presyo kada kilo (gastos + '+P.roi+'% ROI)', FM.srp, {ind:1})+
+    fsRow('Presyo sa merkado kada kilo', P.mkt || null, {ind:1})+
+    fsRow('Kita kada kilo', FM.incKg, {ind:1, neg:FM.incKg < 0})+
+    fsRow('Kita kada ulo <span class="tiny muted">('+f1(FM.kgEach)+' kg)</span>', FM.incHead, {ind:1, neg:FM.incHead < 0})+
+    fsRow('Kita kada batch <span class="tiny muted">('+f1(FM.headsPerCycle)+' ulo)</span>', FM.incCycle, {ind:1, neg:FM.incCycle < 0})+
+    fsRow('Kita kada buwan'+(FM.cycleDays ? ' <span class="tiny muted">('+Math.round(FM.cycleDays)+' araw kada batch)</span>' : ''), FM.incMonth, {ind:1, neg:FM.incMonth < 0})+
+  '</tbody></table></div>'+
+  (!P.mkt ? '<div class="tiny muted mt">Ilagay ang presyo sa merkado sa itaas para makita ang kita kada kilo at kada ulo.</div>' : '');
+}
+
+/* sell live vs. slaughter and sell pork */
+function marketHtml(MC, P){
+  function inp(id, key, label, v, step, hint){
+    return '<div class="field" style="margin:0"><label for="'+id+'">'+label+'</label>'+
+      '<input id="'+id+'" type="number" min="0" step="'+step+'" value="'+esc(v)+'" onchange="setEconPref(\''+key+'\',this.value)">'+
+      (hint ? '<div class="hint">'+hint+'</div>' : '')+'</div>';
+  }
+  var h = '<div class="grid g4 no-print">'+
+    inp('mkRecov','recov','Recovery (% karne)', P.recov, 1, 'Backyard 60% · farm 75%')+
+    inp('mkPork','pork','Presyo ng karne (₱/kg)', P.pork, 1, 'Karaniwan sa meat shop')+
+    inp('mkOffal','offal','Laman-loob at iba (₱/ulo)', P.offal, 50)+
+    inp('mkFee','fee','Bayad sa katayan (₱)', P.fee || '', 10, 'Blangko = ₱470 (<100 kg) o ₱670')+
+  '</div>';
+  if(!MC) return h + '<div class="small muted mt">Ilagay ang presyo sa merkado (₱/kg live) sa itaas.</div>';
+  return h + '<div class="tw mt"><table class="kvt"><tbody>'+
+    fsRow('Timbang ng buhay na baboy', f1(MC.live)+' kg', {raw:1})+
+    fsRow('Halaga kung ibebenta nang buhay <span class="tiny muted">('+php(MC.fgp)+'/kg)</span>', MC.cost)+
+    fsRow('Karne na makukuha <span class="tiny muted">('+MC.recov+'%)</span>', f1(MC.yield)+' kg', {raw:1})+
+    fsRow('Puhunan kada kilo ng karne', MC.costPork)+
+    fsRow('Kita kada kilo ng karne <span class="tiny muted">(sa '+php(MC.pork)+')</span>', MC.incKg, {neg:MC.incKg < 0})+
+    fsRow('Kita sa karne kada ulo', MC.incCarcass, {neg:MC.incCarcass < 0})+
+    fsRow('Dagdag: laman-loob at iba', MC.offal)+
+    fsRow('Bawas: bayad sa katayan', -MC.fee, {neg:true})+
+    fsRow('<b>Dagdag na kita kung karne ang ibebenta</b>', MC.extra, {b:1, neg:MC.extra < 0})+
+  '</tbody></table></div>'+
+  '<div class="note '+(MC.extra > 0 ? 'green' : '')+' mt"><strong>'+(MC.extra > 0 ? 'Mas malaki ang kita kung karne' : 'Mas mabuting ibenta nang buhay')+'</strong>'+
+    (MC.extra > 0 ? 'Mga '+php(MC.extra,0)+' pa kada ulo kaysa ibenta nang buhay, kung mabebenta mo ang lahat ng karne sa '+php(MC.pork)+'/kg.'
+                  : 'Sa mga presyong ito, lugi ng '+php(-MC.extra,0)+' kada ulo kung ikaw ang magkakatay.')+
+    ' Hindi pa kasama ang oras, yelo, at transportasyon.</div>';
+}
+
+/* ---------------- recommendations ---------------- */
+function recoList(R, G, Hs, SM, FM, MC, P, econs){
+  var out = [];
+  function add(lvl, t, steps){ out.push({lvl:lvl, t:t, steps:steps || []}); }
+  var anyCost = R.tc > 0 || econs.some(function(E){ return E.hasCosts; });
+  if(!anyCost){
+    add('info', 'Simulan ang talaan ng gastos', ['Pindutin ang "+ Gastos" tuwing bibili ng pakain.','Itala ang kuryente at tubig buwan-buwan.','Ilagay ang halaga ng kulungan sa "+ Puhunan".']);
+  } else if(!R.hasAssets){
+    add('info', 'Ilagay ang halaga ng kulungan at gamit', ['Pindutin ang "+ Puhunan".','Ilagay ang halaga at ilang taon gagamitin (hal. 3 taon).','Mas tama ang gastos kada kilo kapag kasama ito.']);
+  }
+  /* fattening profit */
+  if(FM.perKg && P.mkt){
+    if(P.mkt < FM.perKg){
+      add('red', 'Lugi sa palakihin: kulang ng '+php(FM.perKg - P.mkt)+' kada kilo',
+        ['Break-even: '+php(FM.perKg)+'/kg. Merkado: '+php(P.mkt)+'/kg.','Ayusin ang feeder para walang natatapong pakain.','Ihambing ang presyo ng pakain sa 2–3 tindahan.','Ibenta sa tamang timbang (90–100 kg). Lampas dito, mas mahal ang bawat kilo.']);
+    } else {
+      add('green', 'Kumikita ang palakihin: '+php(P.mkt - FM.perKg)+' kada kilo',
+        ['Kita kada ulo: mga '+php(FM.incHead,0)+'.','Para sa '+P.roi+'% ROI, ibenta sa '+php(FM.srp)+'/kg o higit pa.']);
+    }
+  }
+  if(G.fcr && G.fcr > TARGETS.fcr){
+    var gain = Math.max(1, P.target - 20), save = 0.1*gain*(P.feed || 35);
+    add('amber', 'Mataas ang FCR: '+G.fcr.toFixed(2)+' (target ≤ '+TARGETS.fcr.toFixed(1)+')',
+      ['Bawat 0.1 na baba ng FCR = tipid na '+php(save,0)+' kada ulo.','Ayusin ang feeder. Huwag punuin nang sobra.','Purgahin kung lampas 2 buwan na.','Tamang uri ng pakain sa tamang timbang.','Magpakain sa umaga at gabi kapag mainit.']);
+  }
+  if(G.adg !== null && G.adg < TARGETS.adg){
+    add('amber', 'Mabagal lumaki: '+Math.round(G.adg)+' g kada araw (target ≥ '+TARGETS.adg+')',
+      ['Laging may malinis na tubig.','Suriin kung may ubo, bulate, o galis.','Huwag siksikan ang kulungan.','Timbangin tuwing 2 linggo para makita ang pagbabago.']);
+  }
+  if(G.mort !== null && G.mort > TARGETS.mortFat){
+    add('red', 'Maraming namatay sa palakihin: '+G.mort.toFixed(1)+'% (target ≤ '+TARGETS.mortFat+'%)',
+      ['Gamitin ang "Suriin ang sintomas" sa Kalusugan.','Ayusin ang biosecurity: footbath, palit-bota, walang bisita.','Ipatingin ang patay sa beterinaryo.']);
+  }
+  /* sow side */
+  if(SM.perPiglet){
+    if(SM.price !== null && SM.price < SM.perPiglet){
+      add('red', 'Lugi sa biik: '+php(SM.perPiglet - SM.price)+' kada biik',
+        ['Gastos kada biik: '+php(SM.perPiglet)+'. Presyo: '+php(SM.price)+'.','Dagdagan ang biik na nawalay kada anakan.','Bawasan ang pakaing natatapon sa inahin.']);
+    } else {
+      add('green', 'Tamang presyo ng biik: '+php(SM.srp,0), ['Gastos kada biik: '+php(SM.perPiglet)+' + '+P.roi+'% ROI.','Huwag magbenta nang mas mababa sa '+php(SM.perPiglet,0)+'.']);
+    }
+  }
+  if(Hs.pwm !== null && Hs.pwm > TARGETS.pwm){
+    add('red', 'Maraming biik ang namamatay bago walay: '+Hs.pwm.toFixed(1)+'%',
+      ['Iron 200 mg bago ang ika-3 araw.','Mainit at tuyong brooder.','Siguraduhing nakainom ng colostrum.','Guard rails para hindi maipit.']);
+  }
+  if(Hs.bornAlive !== null && Hs.bornAlive < TARGETS.bornAlive){
+    add('amber', 'Kaunti ang biik kada anakan: '+f1(Hs.bornAlive)+' (target ≥ '+TARGETS.bornAlive+')',
+      ['Ipakasta 2 beses sa isang landi (12–24 oras ang pagitan).','Flushing: dagdag na pakain 1–2 linggo bago kasta.','Palitan ang inahin na 2 beses nang kaunti ang anak.']);
+  }
+  if(Hs.wsi !== null && Hs.wsi > TARGETS.wsi){
+    add('amber', 'Matagal bago maipakasta pagkawalay: '+f1(Hs.wsi)+' araw',
+      ['Silipin ang landi tuwing 6 AM at 6 PM.','Dagdagan ang pakain ng inahin pagkawalay.','Ilapit sa barako para lumandi.']);
+  }
+  if(Hs.psy !== null && Hs.psy < TARGETS.psy && out.length < 8){
+    add('amber', 'Mababa ang biik kada inahin bawat taon: '+f1(Hs.psy)+' (target ≥ '+TARGETS.psy+')',
+      ['Paikliin ang walay hanggang kasta.','Bawasan ang namamatay bago walay.','Tanggalin ang inahing laging bumabalik sa landi.']);
+  }
+  /* cost structure (workbook: feeds 60–71% of cost, drugs ~5% of feed) */
+  if(R.feedShare !== null && R.tc > 0){
+    if(R.feedShare > 80) add('info', 'Pakain ang '+Math.round(R.feedShare)+'% ng gastos',
+      ['Sa workbook, 60–71% lang.','Bumili nang maramihan para sa diskwento.','Itala ang kg ng pakain para makuha ang FCR.']);
+    else if(R.feedShare < 45) add('info', 'Malaki ang ibang gastos: pakain ay '+Math.round(R.feedShare)+'% lang',
+      ['Suriin ang kuryente at tubig: may tagas ba?','Tingnan ang "Saan napupunta ang gastos" sa ibaba.']);
+  }
+  if(R.feed > 0 && R.vet > R.feed*0.10){
+    add('amber', 'Malaki ang gastos sa gamot: '+Math.round(R.vet/R.feed*100)+'% ng pakain',
+      ['Sa workbook, 5% lang ng pakain.','Mas mura ang pag-iwas: bakuna at biosecurity.','Huwag bumili ng antibiotic nang walang reseta.']);
+  }
+  if(MC && MC.extra > 0){
+    add('info', 'Mas malaki ang kita kung karne ang ibebenta: +'+php(MC.extra,0)+' kada ulo',
+      ['Kung may suki sa karne, ikatay sa lisensiyadong katayan.','Kalkulahin ang oras at transportasyon bago magpasya.']);
+  }
+  if(R.fat.net < 0 && FM.stockVal && FM.stockVal > -R.fat.net){
+    add('info', 'May alaga pa sa kulungan: mga '+php(FM.stockVal,0),
+      ['Lugi ang palakihin sa panahong ito dahil hindi pa naibebenta ang '+FM.stockHead+' ulo.','Babalik ang gastos kapag naibenta sa tamang presyo.']);
+  }
+  var rank = {red:0, amber:1, info:2, green:3};
+  out.sort(function(a,b){ return rank[a.lvl] - rank[b.lvl]; });
+  return out;
+}
+var RECO_ALL = false;
+function recoHtml(list){
+  if(!list.length) return '<div class="note green"><strong>Maayos ang lahat ng sukatan</strong>Ipagpatuloy ang pagtatala.</div>';
+  var show = RECO_ALL ? list : list.slice(0, 5);
+  var ico = {red:'!', amber:'▲', info:'i', green:'✓'};
+  return show.map(function(r){
+    return '<div class="reco reco-'+r.lvl+'"><div class="reco-i" aria-hidden="true">'+ico[r.lvl]+'</div><div class="grow">'+
+      '<div class="reco-t">'+esc(r.t)+'</div>'+
+      (r.steps.length ? '<ol class="reco-s">'+r.steps.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ol>' : '')+
+    '</div></div>';
+  }).join('')+
+  (list.length > 5 ? '<button class="btn sm ghost mt no-print" onclick="RECO_ALL=!RECO_ALL;renderAnalysis()">'+(RECO_ALL ? 'Ipakita ang mahahalaga lang' : 'Ipakita lahat ('+list.length+')')+'</button>' : '');
+}
+
+/* ---------------- ledger list ---------------- */
+function ledgerListHtml(R, fid){
+  var es = ledgerAll(fid).filter(function(e){ return e.k === 'asset' || (e.date >= R.from && e.date <= R.to); })
+    .sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+  if(!es.length) return '<div class="empty"><strong>Wala pang naitala</strong>Gamitin ang mga button sa itaas.</div>';
+  var edit = canEditFarm();
+  function unitT(e){ return e.bid ? 'Palakihin — '+((getBatch(e.bid) || {}).name || 'batch') : LX_UNITS[e.unit] || ''; }
+  var cap = LX_ALL ? 500 : 12;
+  return '<div class="tw"><table class="kvt"><thead><tr><th>Petsa</th><th>Detalye</th><th class="num">₱</th><th></th></tr></thead><tbody>'+
+    es.slice(0, cap).map(function(e){
+      var t, badge, sign = '';
+      if(e.k === 'exp'){
+        t = lxT(LX_CATS, e.cat) + (e.cat === 'feed' && e.bags ? ' <span class="tiny muted">'+f1(e.bags)+' sako · '+f1(e.kg)+' kg'+
+          (e.feed ? ' · '+esc((LX_FEEDS.filter(function(f){ return f[0] === e.feed; })[0] || ['',''])[1]) : '')+'</span>' : '');
+        badge = '<span class="badge b-grey">'+esc(unitT(e))+'</span>';
+      } else if(e.k === 'inc'){
+        t = lxT(LX_INC, e.cat) + (e.head ? ' <span class="tiny muted">'+e.head+' ulo</span>' : '');
+        badge = '<span class="badge b-green">Kita</span>'; sign = '+';
+      } else {
+        t = lxT(LX_ASSET, e.cat) + (e.name ? ' — '+esc(e.name) : '') +
+          ' <span class="tiny muted">'+e.years+' taon · '+php(Math.max(0, e.value - e.salvage)/e.years,0)+'/taon</span>';
+        badge = '<span class="badge b-blue">Puhunan</span>';
+      }
+      return '<tr><td class="mono nowrap">'+fmtShort(e.date)+'</td><td>'+t+' '+badge+
+          (e.note ? '<div class="tiny muted">'+esc(e.note)+'</div>' : '')+(fid ? '' : '<div class="tiny muted">'+esc(farmOf(e.farmerId))+'</div>')+'</td>'+
+        '<td class="num"'+(sign ? ' style="color:var(--pine)"' : '')+'>'+sign+php(e.amt)+'</td>'+
+        '<td>'+(edit ? '<button class="btn xs ghost" style="color:var(--red)" aria-label="Burahin" onclick="delLedger(\''+e.farmerId+'\',\''+e.id+'\')">×</button>' : '')+'</td></tr>';
+    }).join('')+'</tbody></table></div>'+
+    (es.length > 12 ? '<button class="btn sm ghost mt no-print" onclick="LX_ALL=!LX_ALL;renderAnalysis()">'+(LX_ALL ? 'Ipakita ang huling 12 lang' : 'Ipakita lahat ('+es.length+')')+'</button>' : '');
+}
+var LX_ALL = false;
+
 /* ---------------- the tab ---------------- */
 function farmBundle(fid){
   function f(arr){ return arr.filter(function(r){ return r.active !== false && (!fid || r.farmerId === fid); }); }
@@ -3046,10 +4417,14 @@ function groupFat(econs){
 }
 
 function renderAnalysis(){
+  ECON_VER++;                         // data may have arrived from another phone
   var sid = scopeId(), P = econPrefs();
   var D = farmBundle(sid);
   var econs = D.batches.map(function(B){ return batchEcon(B, P); });
   var G = groupFat(econs), Hs = herdStats(D.sows, D.litters, D.breedings);
+  var PR = periodRange(P.per), R = farmFS(sid, PR.from, PR.to, P);
+  var SM = sowMetrics(R, Hs, sid, P), FM = fatMetrics(econs, R, P), MC = marketCalc(P);
+  var edit = canEditFarm();
   var h = '';
   if(isAdmin()) h += adminScopeBar();
   h += '<div class="sect" style="margin-top:16px"><div class="row-b">'+
@@ -3058,26 +4433,72 @@ function renderAnalysis(){
 
   /* inputs */
   h += '<div class="card mt no-print"><div class="grid g3">'+
+    '<div class="field" style="margin:0"><label for="anPer">Panahon</label><select id="anPer" onchange="setEconPref(\'per\',this.value)">'+
+      PERIODS.map(function(x){ return '<option value="'+x.k+'"'+(x.k === P.per ? ' selected' : '')+'>'+esc(x.t)+'</option>'; }).join('')+'</select>'+
+      '<div class="hint">'+fmtShort(R.from)+' – '+fmtShort(R.to)+'</div></div>'+
     '<div class="field" style="margin:0"><label for="anMkt">Presyo sa merkado (₱/kg live)</label>'+
       '<input id="anMkt" type="number" min="0" step="0.5" value="'+(P.mkt || '')+'" placeholder="Hal. 190" onchange="setEconPref(\'mkt\',this.value)"></div>'+
+    '<div class="field" style="margin:0"><label for="anRoi">Gustong tubo (ROI %)</label>'+
+      '<input id="anRoi" type="number" min="0" max="200" step="1" value="'+P.roi+'" onchange="setEconPref(\'roi\',this.value)">'+
+      '<div class="hint">Para sa tamang presyo (SRP)</div></div>'+
+    '<div class="field" style="margin:0"><label for="anTarget">Target na timbang sa benta (kg)</label>'+
+      '<input id="anTarget" type="number" min="40" max="160" value="'+P.target+'" onchange="setEconPref(\'target\',this.value)"></div>'+
     '<div class="field" style="margin:0"><label for="anFeed">Presyo ng pakain (₱/kg)</label>'+
       '<input id="anFeed" type="number" min="0" step="0.5" value="'+P.feed+'" onchange="setEconPref(\'feed\',this.value)">'+
       '<div class="hint">Gamit lang kung walang naitalang biniling pakain.</div></div>'+
-    '<div class="field" style="margin:0"><label for="anTarget">Target na timbang sa benta (kg)</label>'+
-      '<input id="anTarget" type="number" min="40" max="160" value="'+P.target+'" onchange="setEconPref(\'target\',this.value)"></div>'+
+  '</div>'+
+  (edit ? '<div class="row mt" style="border-top:1px solid var(--line2);padding-top:12px">'+
+      '<button class="btn sm" onclick="openLedgerForm(\'exp\')">+ Gastos</button>'+
+      '<button class="btn sm tag" onclick="openLedgerForm(\'inc\')">+ Kita</button>'+
+      '<button class="btn sm sec" onclick="openLedgerForm(\'asset\')">+ Puhunan (kulungan, gamit)</button></div>'+
+      '<div class="tiny muted mt">Pakain, kuryente, tubig, sahod, transportasyon, gamot at iba pa. Ang ADG at FCR ay awtomatikong kinukuwenta mula sa timbang at pakain.</div>'
+    : '<div class="tiny muted mt">Pumili ng isang babuyan sa itaas para makapagtala ng gastos.</div>')+
+  '</div>';
+
+  /* money headline */
+  h += '<div class="sect"><h2>Pera — '+esc((PERIODS.filter(function(x){ return x.k === P.per; })[0] || {t:''}).t.toLowerCase())+'</h2><div class="grid g4">'+
+    kpi(php(R.net,0), R.net >= 0 ? 'Kita (net)' : 'Lugi (net)', R.tc > 0 || R.tr > 0 ? R.net >= 0 : null,
+        FM.stockVal ? '+ '+php(FM.stockVal,0)+' na alaga pa' : 'kita − gastos')+
+    kpi(php(R.tc,0), 'Kabuuang gastos', null, R.hasLedger ? 'kasama ang depreciation' : 'itala ang gastos')+
+    kpi(php(R.tr,0), 'Kabuuang benta', null, (R.soldHead ? R.soldHead+' palakihin' : '')+(R.soldHead && R.pigSold ? ' · ' : '')+(R.pigSold ? R.pigSold+' biik' : '') || '—')+
+    kpi(R.feedShare !== null ? Math.round(R.feedShare)+'%' : '—', 'Bahagi ng pakain', R.feedShare !== null ? R.feedShare <= 80 : null, 'workbook: 60–71%')+
   '</div></div>';
 
-  /* headline */
-  h += '<div class="sect"><h2>Buod</h2><div class="grid g4">'+
-    kpi(G.be ? php(G.be) : '—', 'Break-even kada kg', null, G.be ? (P.mkt ? 'merkado '+php(P.mkt) : 'ilagay ang presyo sa merkado') : 'itala ang gastos')+
-    kpi(G.adg !== null ? Math.round(G.adg) : '—', 'ADG g/araw', judge(G.adg, TARGETS.adg, true), 'target ≥ '+TARGETS.adg)+
-    kpi(G.fcr ? G.fcr.toFixed(2) : '—', 'FCR', judge(G.fcr, TARGETS.fcr, false), 'target ≤ '+TARGETS.fcr.toFixed(1))+
+  /* recommendations */
+  h += '<div class="sect"><h2>Payo</h2><div class="card">'+recoHtml(recoList(R, G, Hs, SM, FM, MC, P, econs))+'</div></div>';
+
+  /* production KPIs */
+  h += '<div class="sect"><h2>Produksyon</h2><div class="grid g4 g4x">'+
+    kpi(FM.perKg ? php(FM.perKg) : (G.be ? php(G.be) : '—'), 'Gastos kada kg (break-even)', FM.perKg && P.mkt ? FM.perKg <= P.mkt : null,
+        P.mkt ? 'merkado '+php(P.mkt) : 'ilagay ang presyo sa merkado')+
+    kpi(G.adg !== null ? Math.round(G.adg) : '—', 'ADG g/araw', judge(G.adg, TARGETS.adg, true), 'awtomatiko · target ≥ '+TARGETS.adg)+
+    kpi(G.fcr ? G.fcr.toFixed(2) : '—', 'FCR', judge(G.fcr, TARGETS.fcr, false), 'awtomatiko · target ≤ '+TARGETS.fcr.toFixed(1))+
     kpi(G.mort !== null ? G.mort.toFixed(1)+'%' : '—', 'Namatay (palakihin)', judge(G.mort, TARGETS.mortFat, false), 'target ≤ '+TARGETS.mortFat+'%')+
+    kpi(SM.perPiglet ? php(SM.perPiglet,0) : '—', 'Gastos kada biik', SM.perPiglet && SM.price !== null ? SM.price >= SM.perPiglet : null,
+        SM.srp ? 'SRP '+php(SM.srp,0) : 'itala ang gastos ng inahin')+
     kpi(Hs.psy !== null ? f1(Hs.psy) : '—', 'Biik kada inahin/taon', judge(Hs.psy, TARGETS.psy, true), 'PSY · target ≥ '+TARGETS.psy)+
     kpi(Hs.bornAlive !== null ? f1(Hs.bornAlive) : '—', 'Buhay kada anakan', judge(Hs.bornAlive, TARGETS.bornAlive, true), 'target ≥ '+TARGETS.bornAlive)+
     kpi(Hs.pwm !== null ? Hs.pwm.toFixed(1)+'%' : '—', 'Namatay bago walay', judge(Hs.pwm, TARGETS.pwm, false), 'target ≤ '+TARGETS.pwm+'%')+
-    kpi(G.head, 'Ulo sa palakihin', null, D.batches.length+' batch')+
   '</div></div>';
+
+  /* charts */
+  h += '<div class="sect"><h2>Daloy ng produksyon</h2><div class="card">'+flowHtml(R, sid)+'</div></div>';
+  h += '<div class="sect"><h2>Gastos at kita kada buwan</h2><div class="card">'+monthChart(R)+'</div></div>';
+  h += '<div class="sect"><h2>Saan napupunta ang gastos</h2><div class="card">'+costRank(R)+'</div></div>';
+
+  /* statements (workbook layout) */
+  h += '<div class="sect"><h2>Financial statement</h2><div class="grid g2 cards-flat">'+
+    '<div class="card"><h3 class="card-t">Inahin at biik</h3><div class="tiny muted" style="margin-bottom:8px">Gaya ng "FS for SOW"</div>'+fsSowHtml(R, SM, P)+'</div>'+
+    '<div class="card"><h3 class="card-t">Palakihin</h3><div class="tiny muted" style="margin-bottom:8px">Gaya ng "FS_Fattening"</div>'+fsFatHtml(R, FM, P)+'</div>'+
+  '</div><div class="tiny muted mt">Ang gastos ng "Buong babuyan" ay hinahati ayon sa pakain ng bawat bahagi ('+
+    Math.round(fatShareForView(sid)*100)+'% palakihin). Ang puhunan ay hinahati sa bilang ng taon.</div></div>';
+
+  /* marketing */
+  h += '<div class="sect"><h2>Ibenta nang buhay o karne?</h2><div class="card">'+
+    '<div class="tiny muted" style="margin-bottom:8px">Gaya ng "FS_for Marketing" · '+f1(P.target)+' kg na baboy</div>'+marketHtml(MC, P)+'</div></div>';
+
+  /* ledger list */
+  h += '<div class="sect"><h2>Mga naitalang gastos at kita</h2><div class="card">'+ledgerListHtml(R, sid)+'</div></div>';
 
   /* admin, all farms: benchmark table */
   if(isAdmin() && !sid){
@@ -3116,21 +4537,32 @@ function renderAnalysis(){
     var top = Object.keys(byDz).sort(function(a,b){ return byDz[b] - byDz[a]; }).slice(0,5);
     h += '<div class="sect"><h2>Kalusugan — huling 90 araw</h2><div class="card"><div class="tw"><table class="kvt"><thead><tr><th>Sakit</th><th class="num">Ulong apektado</th></tr></thead><tbody>'+
       top.map(function(k){ return '<tr><td>'+esc(k)+'</td><td class="num">'+byDz[k]+'</td></tr>'; }).join('')+
-      '</tbody></table></div><div class="tiny muted mt">'+hz.length+' tala. Ang gastos sa gamot ay itala sa "Gastos at benta" ng batch.</div></div></div>';
+      '</tbody></table></div><div class="tiny muted mt">'+hz.length+' tala. Itala ang gastos sa gamot sa "+ Gastos" para makita ang epekto sa kita.</div></div></div>';
   }
 
   /* planner */
   h += calcCard(G, econs, P);
 
   h += '<div class="note mt"><strong>Paano kinukuwenta</strong>'+
-    '<b>ADG</b> = (timbang ngayon − timbang sa umpisa) ÷ araw. '+
-    '<b>FCR</b> = kabuuang pakaing naubos ÷ kabuuang kilong ibinigat ng grupo (kasama ang nabenta, binabawas ang timbang sa umpisa). '+
-    '<b>Break-even</b> = kabuuang gastos hanggang benta ÷ kabuuang kilong ibebenta. '+
-    '<b>PSY</b> = biik na nawalay kada anakan × anakan kada inahin bawat taon. '+
-    'Ang mga target ay karaniwang pamantayan para sa hybrid na baboy; iba ang target ng native.</div>';
+    '<b>ADG</b> (awtomatiko) = (timbang ngayon − timbang sa umpisa) ÷ araw. '+
+    '<b>FCR</b> (awtomatiko) = kabuuang pakaing naubos (mula sa naitalang sako) ÷ kabuuang kilong ibinigat ng grupo. '+
+    '<b>Gastos kada kg</b> = lahat ng gastos ng palakihin hanggang benta (biik, pakain, gamot, kuryente, tubig, sahod, depreciation ng kulungan) ÷ kilong ibebenta. '+
+    '<b>Gastos kada biik</b> = lahat ng gastos ng inahin at biik ÷ biik na nawalay. '+
+    '<b>SRP</b> = gastos × (1 + ROI). '+
+    '<b>Depreciation</b> = (halaga − halaga sa dulo) ÷ taon. '+
+    'Batay sa HOG PRODUCTION ASSUMPTION workbook. Ang mga target ay karaniwang pamantayan para sa hybrid na baboy; iba ang target ng native.</div>';
 
   document.getElementById('tab-analysis').innerHTML = h;
   calcRun();
+}
+function fatShareForView(fid){
+  var ids = fid ? [fid] : DB.farmers.map(function(f){ return f.id; });
+  var tot = 0, n = 0;
+  ids.forEach(function(f){
+    var bs = DB.batches.filter(function(B){ return B.farmerId === f && B.active !== false; });
+    tot += fatShareOf(f, bs, ledgerAll(f)); n++;
+  });
+  return n ? tot/n : 0.5;
 }
 
 function herdCard(Hs){
@@ -3283,6 +4715,20 @@ function econReportData(){
       'Gastos hanggang ngayon ₱','Gastos sa benta ₱','Break-even ₱/kg','Break-even ₱/ulo','Benta ₱','Kita ₱']), rows:rows};
 }
 
+function ledgerReportData(){
+  var sid = scopeId(), all = !sid;
+  var es = ledgerAll(sid).sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+  var rows = es.map(function(e){
+    var kind = e.k === 'inc' ? 'Kita' : e.k === 'asset' ? 'Puhunan' : 'Gastos';
+    var cat = lxT(e.k === 'inc' ? LX_INC : e.k === 'asset' ? LX_ASSET : LX_CATS, e.cat);
+    var unit = e.bid ? 'Palakihin — '+((getBatch(e.bid) || {}).name || 'batch') : (LX_UNITS[e.unit] || '');
+    var det = e.k === 'exp' && e.cat === 'feed' && e.bags ? f1(e.bags)+' sako, '+f1(e.kg)+' kg'
+            : e.k === 'asset' ? (e.name ? e.name+'; ' : '')+e.years+' taon, halaga sa dulo '+num(e.salvage) : (e.head ? e.head+' ulo' : '');
+    return (all ? [farmOf(e.farmerId)] : []).concat([e.date, kind, cat, unit, det, num(e.amt).toFixed(2), e.note || '']);
+  });
+  return {title:'Gastos, kita at puhunan', cols:(all ? ['Babuyan'] : []).concat(['Petsa','Uri','Kategorya','Para saan','Detalye','Halaga ₱','Tala']), rows:rows};
+}
+
 /* ================================================================
    HEALTH LOG + BIOSECURITY
    ================================================================ */
@@ -3355,6 +4801,7 @@ function renderHealth(){
       'Pagligo bago pumasok at lumabas — 54%. Pagpapalit ng damit — 50%. Artificial Insemination imbes na barako — 46%.</div>'+
       '</div></div>';
   }
+  h += dzLibraryHtml();
   document.getElementById('tab-health').innerHTML = h;
 }
 
@@ -3437,6 +4884,99 @@ function delHealth(id){
 /* ================================================================
    GUIDE — disease library + protocols
    ================================================================ */
+/* ---------- disease library (Kalusugan tab) ---------- */
+var DZF = {ag:'', ty:'', q:''};
+var DZ_OPEN = {};
+var SEV_RANK = {critical:0, serious:1, common:2};
+function dzAgeT(k){ var a = DZ_AGES.filter(function(x){ return x.k === k; })[0]; return a ? a.t : k; }
+function dzTypeT(k){ var a = DZ_TYPES.filter(function(x){ return x.k === k; })[0]; return a ? a.t : k; }
+function dzSevBadge(d){
+  return d.sev==='critical' ? '<span class="badge b-red">Malubha</span>'
+    : d.sev==='serious' ? '<span class="badge b-amber">Seryoso</span>' : '<span class="badge b-grey">Karaniwan</span>';
+}
+function setDzFilter(k, v){ DZF[k] = DZF[k] === v ? '' : v; rerenderDzLib(); }
+function toggleDz(id){ DZ_OPEN[id] = !DZ_OPEN[id]; rerenderDzLib(); }
+function rerenderDzLib(){ var el = document.getElementById('dzLib'); if(el) el.innerHTML = dzLibraryInner(); }
+function dzSort(a, b){
+  return DZ_TYPES.map(function(t){ return t.k; }).indexOf(a.ty) - DZ_TYPES.map(function(t){ return t.k; }).indexOf(b.ty) ||
+    SEV_RANK[a.sev] - SEV_RANK[b.sev] || (a.n < b.n ? -1 : 1);
+}
+function careSteps(care){
+  if(!care) return '';
+  return (care.do ? '<h4>Gawin ngayon</h4><ol class="steps">'+care.do.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ol>' : '')+
+    (care.dont ? '<h4>Huwag gawin</h4><ul class="dont">'+care.dont.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>' : '')+
+    (care.vet ? '<div class="note '+(care.report?'red':'blue')+' mt"><strong>Kailan tatawag sa beterinaryo</strong>'+esc(care.vet)+'</div>' : '')+
+    (care.vit ? '<div class="note green mt"><strong>Bitamina at suporta (walang reseta)</strong>'+esc(care.vit)+'</div>' : '')+
+    (care.rx ? '<div class="note mt"><strong>Kailangan ng reseta</strong>Ang beterinaryo ang pipili ng gamot at dose. Hindi ito ibinibigay ng app.</div>' : '');
+}
+function dzCard(d){
+  var open = DZ_OPEN[d.id];
+  var tags = '<div class="dz-tags"><span class="badge b-grey">'+esc(dzTypeT(d.ty))+'</span>'+
+    d.ag.map(function(a){ return '<span class="badge b-blue">'+esc(dzAgeT(a))+'</span>'; }).join('')+
+    (d.rep ? '<span class="badge b-red">Dapat iulat</span>' : '')+
+    (d.zoo ? '<span class="badge b-amber">Nakakahawa sa tao</span>' : '')+'</div>';
+  var body = !open ? '' :
+    '<div class="acc-b">'+tags+
+      '<h4>Mga palatandaan</h4><ul>'+d.s.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
+      '<h4>Sanhi</h4><p>'+esc(d.c)+'</p>'+
+      (d.ph ? '<div class="note blue"><strong>Sa Pilipinas</strong>'+esc(d.ph)+'</div>' : '')+
+      careSteps(DZ_CARE[d.id])+
+      '<h4>Pag-iwas</h4><ul>'+d.p.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
+      '<div class="tiny muted mt">Pinagkunan: '+(d.src||[]).map(function(k){ var r = DZ_SRC[k]; return r ? esc(r.t.split('.')[0]) : ''; }).join('; ')+'</div>'+
+    '</div>';
+  return '<div class="acc"><button class="acc-h" onclick="toggleDz(\''+d.id+'\')" aria-expanded="'+(open?'true':'false')+'">'+
+    '<span class="grow"><span class="acc-t">'+esc(d.n)+'</span><span class="acc-s">'+esc(d.tl)+'</span></span>'+
+    dzSevBadge(d)+'<span class="mono muted" style="margin-left:6px">'+(open?'−':'+')+'</span></button>'+body+'</div>';
+}
+function dzLibraryInner(){
+  var q = (DZF.q || '').toLowerCase();
+  var list = DISEASES.filter(function(d){
+    return (!DZF.ag || d.ag.indexOf(DZF.ag) >= 0) && (!DZF.ty || d.ty === DZF.ty) &&
+      (!q || (d.n+' '+d.tl+' '+d.s.join(' ')).toLowerCase().indexOf(q) >= 0);
+  });
+  function chip(k, v, t){ return '<button class="chip" aria-pressed="'+(DZF[k]===v?'true':'false')+'" onclick="setDzFilter(\''+k+'\',\''+v+'\')">'+esc(t)+'</button>'; }
+  var h = '<div class="small muted" style="margin-bottom:6px">Edad ng baboy</div><div class="chips">'+
+      '<button class="chip" aria-pressed="'+(!DZF.ag?'true':'false')+'" onclick="DZF.ag=\'\';rerenderDzLib()">Lahat</button>'+
+      DZ_AGES.map(function(a){ return chip('ag', a.k, a.t); }).join('')+'</div>'+
+    '<div class="small muted" style="margin:10px 0 6px">Uri ng sakit</div><div class="chips">'+
+      '<button class="chip" aria-pressed="'+(!DZF.ty?'true':'false')+'" onclick="DZF.ty=\'\';rerenderDzLib()">Lahat</button>'+
+      DZ_TYPES.map(function(t){ return chip('ty', t.k, t.t); }).join('')+'</div>';
+  if(!list.length) return h + '<div class="empty mt"><strong>Walang tugma</strong>Baguhin ang pinili sa itaas.</div>';
+
+  /* sections: by age group when no age filter is set, else by type */
+  var groups = [];
+  if(!DZF.ag){
+    var all = list.filter(function(d){ return d.ag.length >= 3; });
+    DZ_AGES.forEach(function(a){
+      var g = list.filter(function(d){ return d.ag.length < 3 && d.ag[0] === a.k; });
+      if(g.length) groups.push({t:a.t, s:a.s, l:g});
+    });
+    if(all.length) groups.push({t:'Lahat ng edad', s:'tumatama sa biik hanggang inahin', l:all});
+  } else {
+    DZ_TYPES.forEach(function(t){
+      var g = list.filter(function(d){ return d.ty === t.k; });
+      if(g.length) groups.push({t:t.t, s:dzAgeT(DZF.ag), l:g});
+    });
+  }
+  groups.forEach(function(g){
+    g.l.sort(dzSort);
+    h += '<h3 class="dz-sect">'+esc(g.t)+' <span class="muted small">· '+esc(g.s)+' · '+g.l.length+'</span></h3>'+
+      g.l.map(dzCard).join('');
+  });
+  return h;
+}
+function dzLibraryHtml(){
+  var keys = Object.keys(DZ_SRC);
+  return '<div class="sect"><h2>Karaniwang sakit ng baboy sa Pilipinas</h2>'+
+    '<p class="small muted">'+DISEASES.length+' sakit, nakaayos ayon sa edad at uri. Pindutin ang pangalan para makita ang gagawin. '+
+    'Hindi ito kapalit ng beterinaryo.</p>'+
+    '<div id="dzLib">'+dzLibraryInner()+'</div>'+
+    '<details class="card mt"><summary class="small"><b>Mga pinagkunang pag-aaral ('+keys.length+')</b></summary><ol class="tiny" style="margin:10px 0 0;padding-left:18px">'+
+      keys.map(function(k){ var r = DZ_SRC[k];
+        return '<li style="margin-bottom:6px">'+esc(r.t)+(r.u ? ' <a href="'+esc(r.u)+'" target="_blank" rel="noopener">link</a>' : '')+'</li>'; }).join('')+
+    '</ol></details></div>';
+}
+
 var GUIDE_OPEN = {};
 function toggleAcc(k){ GUIDE_OPEN[k] = !GUIDE_OPEN[k]; renderGuide(); }
 
@@ -3446,24 +4986,11 @@ function renderGuide(){
     '<p class="small muted mt">Hango sa mga gabay ng ATI–International Training Center on Pig Husbandry (ITCPH), Lipa City, Batangas. '+
     'Ang gabay na ito ay hindi kapalit ng beterinaryo — kumunsulta pa rin sa lisensiyadong beterinaryo o livestock technician para sa gamot at reseta.</p></div>';
 
-  /* diseases */
-  h += '<div class="sect"><h2>Karaniwang sakit sa babuyan</h2>';
-  h += DISEASES.map(function(d){
-    var open = GUIDE_OPEN['dz_'+d.id];
-    var sevb = d.sev==='critical' ? '<span class="badge b-red">Malubha</span>'
-      : d.sev==='serious' ? '<span class="badge b-amber">Seryoso</span>' : '<span class="badge b-grey">Karaniwan</span>';
-    var body = !open ? '' :
-      '<div class="acc-b">'+
-        '<h4>Mga palatandaan</h4><ul>'+d.s.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
-        '<h4>Sanhi</h4><p>'+esc(d.c)+'</p>'+
-        '<h4>Ano ang gagawin</h4><div class="note '+(d.sev==='critical'?'red':'')+'">'+esc(d.t)+'</div>'+
-        '<h4>Pag-iwas</h4><ul>'+d.p.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'+
-      '</div>';
-    return '<div class="acc"><button class="acc-h" onclick="toggleAcc(\'dz_'+d.id+'\')" aria-expanded="'+(open?'true':'false')+'">'+
-      '<span class="grow"><span class="acc-t">'+esc(d.n)+'</span><span class="acc-s">'+esc(d.tl)+'</span></span>'+
-      sevb+'<span class="mono muted" style="margin-left:6px">'+(open?'−':'+')+'</span></button>'+body+'</div>';
-  }).join('');
-  h += '</div>';
+  /* diseases now live in the Kalusugan tab */
+  h += '<div class="sect"><h2>Karaniwang sakit sa babuyan</h2>'+
+    '<div class="card"><p class="small" style="margin:0 0 10px">Nasa tab na <b>Kalusugan</b> na ang listahan ng '+DISEASES.length+' karaniwang sakit sa Pilipinas, '+
+    'nakaayos ayon sa edad ng baboy at uri ng sakit, kasama ang malinaw na gagawin.</p>'+
+    '<button class="btn sm" onclick="showTab(\'health\')">Buksan ang listahan ng sakit</button></div></div>';
 
   /* injection guide */
   h += '<div class="sect"><h2>Tamang pagturok</h2>'+
@@ -3539,181 +5066,23 @@ function protoCard(title, list, unit){
        prescribed so the withdrawal date is tracked.
    ================================================================ */
 
-var SYMPTOM_GROUPS = [
-  {g:'Kilos, gana at lagnat', items:[
-    ['ayaw_kumain',        'Ayaw kumain o kakaunti lang ang kinakain'],
-    ['lagnat',             'Mainit ang katawan o may lagnat'],
-    ['mahina',             'Mahina, tulog nang tulog, ayaw gumalaw'],
-    ['nanginginig',        'Nanginginig o giniginaw'],
-    ['siksikan',           'Nagsisiksikan ang magkakasama'],
-    ['hindi_makatayo',     'Hindi makatayo o pilay-pilay ang lakad'],
-    ['kombulsyon',         'Kombulsyon o kakaibang paggalaw']
-  ]},
-  {g:'Tae at tiyan', items:[
-    ['pagtatae',           'Pagtatae, matubig ang dumi'],
-    ['tae_dugo',           'May dugo ang tae'],
-    ['tae_dilaw',          'Madilaw o maputing tae'],
-    ['pagsusuka',          'Pagsusuka'],
-    ['constipation',       'Matigas ang tae o walang tae'],
-    ['malaki_tiyan',       'Malaki ang tiyan pero payat ang katawan']
-  ]},
-  {g:'Paghinga at ilong', items:[
-    ['ubo',                'Ubo'],
-    ['mahirap_huminga',    'Mabilis o mahirap ang paghinga'],
-    ['sipon',              'May sipon o nana sa ilong'],
-    ['humihingal',         'Humihingal, nakadapa sa basang sahig']
-  ]},
-  {g:'Balat at balahibo', items:[
-    ['pula_balat',         'Namumulang balat sa tenga, tiyan o hita'],
-    ['kamot',              'Palaging kumakamot sa dingding o pakainan'],
-    ['makapal_balat',      'Makapal at makaliskis ang balat'],
-    ['putla',              'Maputla o madilaw ang balat'],
-    ['balahibo_magaspang', 'Magaspang at makapal ang balahibo'],
-    ['bukol',              'May bukol o pigsa, kadalasan sa leeg']
-  ]},
-  {g:'Inahin at panganganak', items:[
-    ['laglag',             'Nalaglag ang bata o namatay sa sinapupunan'],
-    ['namamaga_suso',      'Namamaga, mainit at matigas ang suso'],
-    ['walang_gatas',       'Walang lumalabas na gatas'],
-    ['nana_ari',           'May nana o mabahong likido sa ari']
-  ]},
-  {g:'Biik', items:[
-    ['maliit_bansot',      'Bansot o mabagal lumaki'],
-    ['namamaga_mata',      'Namamagang talukap ng mata at nguso'],
-    ['paos',               'Paos o kakaibang tunog ng tinig'],
-    ['lubog_mata',         'Lubog ang mata, tuyot ang katawan'],
-    ['naipit',             'May naipit o namatay sa ilalim ng inahin']
-  ]},
-  {g:'Sa buong kulungan', items:[
-    ['biglaang_pagkamatay','May biglaang namatay na walang sakit noon'],
-    ['maraming_namatay',   'Marami ang namatay sa loob ng ilang araw'],
-    ['bagong_pasok',       'May bagong pasok na baboy kamakailan'],
-    ['amoy_ammonia',       'Mabaho o maalinsangan ang kulungan'],
-    ['init_panahon',       'Sobrang init ng panahon']
-  ]}
-];
-
 /* symptom id -> label lookup */
 var SX_LABEL = {};
 SYMPTOM_GROUPS.forEach(function(g){ g.items.forEach(function(it){ SX_LABEL[it[0]] = it[1]; }); });
 
-/* weights: 3 = pangunahing palatandaan, 2 = malakas, 1 = pantulong */
-var DZ_SIGNS = {
-  asf:       {biglaang_pagkamatay:3, maraming_namatay:3, pula_balat:3, lagnat:2, hindi_makatayo:2,
-              tae_dugo:2, laglag:2, ayaw_kumain:1, pagsusuka:1, bagong_pasok:1},
-  cholera:   {lagnat:3, siksikan:2, pula_balat:2, ayaw_kumain:2, pagtatae:2, hindi_makatayo:2,
-              maraming_namatay:2, constipation:1, nanginginig:1},
-  scours:    {tae_dilaw:3, pagtatae:3, lubog_mata:2, siksikan:1, mahina:1, maliit_bansot:1},
-  anemia:    {putla:3, balahibo_magaspang:2, maliit_bansot:2, nanginginig:1, mahina:1},
-  mange:     {kamot:3, makapal_balat:3, pula_balat:1, maliit_bansot:1},
-  worms:     {malaki_tiyan:3, maliit_bansot:2, ubo:1},
-  pneumonia: {ubo:3, mahirap_huminga:3, sipon:2, lagnat:2, ayaw_kumain:1, maliit_bansot:1, amoy_ammonia:1},
-  gutedema:  {namamaga_mata:3, paos:3, kombulsyon:2, biglaang_pagkamatay:2, hindi_makatayo:2},
-  mma:       {namamaga_suso:3, walang_gatas:3, nana_ari:3, lagnat:2, ayaw_kumain:1},
-  heat:      {humihingal:3, init_panahon:2, ayaw_kumain:1, mahina:1},
-  abscess:   {bukol:3},
-  crush:     {naipit:3, siksikan:2, nanginginig:1, putla:1}
-};
-
-/* What the farmer may safely do without a prescription, and whether a
-   vet-prescribed drug is part of the real treatment. */
-var DZ_CARE = {
-  asf: {report:true, rx:false,
-    now:['HUWAG ibenta, ikatay, o ilipat ang kahit isang baboy.',
-         'Ihiwalay agad ang may sakit at huwag papasukin ang sinuman sa kulungan.',
-         'Ipagbigay-alam AGAD sa Municipal Agriculture Office o beterinaryo.',
-         'Itala kung ilan ang namatay at kailan — kakailanganin ito ng inspeksyon.'],
-    vit:'Walang bitamina o gamot na makakapagligtas sa ASF. Huwag mag-aksaya ng pera sa gamot.',
-    why:'Virus ito. Walang gamot at walang bakuna. Ang antibiotics ay WALANG epekto at nagpapatagal lang ng pag-uulat.'},
-
-  cholera: {report:true, rx:true,
-    now:['Ihiwalay agad ang may sakit sa malulusog.',
-         'Siguraduhing may malinis at malamig na tubig na maiinom.',
-         'Tawagan ang beterinaryo o livestock technician ngayong araw.',
-         'Huwag magpapasok o magpapalabas ng baboy hangga\'t hindi nasusuri.'],
-    vit:'Multivitamins at electrolytes sa inuming tubig habang naghihintay ng beterinaryo.',
-    why:'Virus din ito, kaya walang gamot na direktang pumapatay nito. Ang bakuna ang pangunahing depensa.'},
-
-  scours: {report:false, rx:true,
-    now:['Bigyan agad ng electrolytes o oral rehydration sa tubig — ito ang pinakamahalaga.',
-         'Panatilihing MAINIT at TUYO ang higaan. Ang lamig ang madalas na tunay na sanhi.',
-         'Bawasan muna ang pakain at dahan-dahang dagdagan.',
-         'Linisin at patuyuin ang kulungan araw-araw.'],
-    vit:'Electrolytes o ORS sa tubig, at multivitamins pagkatapos ng pagtatae. Para sa tuyot na biik, ang electrolytes ay maaaring ibigay nang intraperitoneal (IP) sa pagitan ng dalawang huling suso.',
-    why:'Bacteria (E. coli) ito, kaya may antibiotics na epektibo — pero ang beterinaryo ang dapat pumili, dahil karaniwan nang resistant na ang E. coli sa maling nagamit na gamot.'},
-
-  anemia: {report:false, rx:false,
-    now:['Turukan ng 200 mg iron sa laman ng leeg ang bawat biik na hindi pa naturukan.',
-         'Gumamit ng 1/2 hanggang 3/4 pulgadang karayom, 21 gauge.',
-         'Siguraduhing nakakasuso nang maayos ang lahat ng biik.'],
-    vit:'Iron injection ang tamang lunas. Ang bitamina lang ay hindi sapat.',
-    why:'Kulang sa iron, hindi impeksyon. Walang kailangang antibiotic dito.'},
-
-  mange: {report:false, rx:true,
-    now:['Linisin at patuyuin ang buong kulungan.',
-         'Ihiwalay ang mga apektado habang naghihintay ng gamot.',
-         'Bilangin kung ilan ang kumakamot — kailangang gamutin ang LAHAT sa kulungan, hindi lang ang may sintomas.'],
-    vit:'Multivitamins habang nagpapagaling, dahil bumababa ang gana kapag hindi mapakali.',
-    why:'Parasito ito, hindi bacteria. Kailangan ng gamot laban sa parasito na may reseta — hindi antibiotic.'},
-
-  worms: {report:false, rx:true,
-    now:['Alisin at itapon nang maayos ang dumi araw-araw para hindi maulit ang cycle.',
-         'Iwasang laging basa ang sahig.',
-         'Itala kung kailan huling nagpurga.'],
-    vit:'Multivitamins pagkatapos magpurga — mabilis silang bumawi sa timbang.',
-    why:'Bulate ito. Purga ang kailangan, hindi antibiotic. May reseta ang tamang purga at dose.'},
-
-  pneumonia: {report:false, rx:true,
-    now:['Ayusin AGAD ang bentilasyon — madalas ito ang tunay na sanhi.',
-         'Alisin ang dumi para bumaba ang amoy ng ammonia.',
-         'Ihiwalay ang may ubo sa iba.',
-         'Iwasan ang direktang hangin at lamig sa gabi.'],
-    vit:'Multivitamins sa inumin habang ginagamot.',
-    why:'Kadalasan bacterial, kaya may antibiotics na gumagana — pero mali ang pili at dose ay nagpapalala at nagdudulot ng residue sa karne.'},
-
-  gutedema: {report:false, rx:true,
-    now:['BAWASAN AGAD ang pakain — ito ang pinakamabilis na hakbang.',
-         'Siguraduhing may malinis na tubig at electrolytes.',
-         'Tawagan ang beterinaryo ngayon din — mabilis pumatay ang sakit na ito.'],
-    vit:'Electrolytes sa tubig. Huwag dagdagan ang pakain kahit mukhang gutom.',
-    why:'Toxin ng E. coli mula sa sobrang pagkain pagkawalay. Ang pagbabawas ng pakain ang unang lunas.'},
-
-  mma: {report:false, rx:true,
-    now:['Tawagan agad ang beterinaryo — emergency ito para sa inahin at sa mga biik.',
-         'Painumin ng maraming malinis na tubig ang inahin.',
-         'Dahan-dahang i-massage ang suso.',
-         'Bigyan ng gatas-pamalit ang mga biik habang naghihintay.'],
-    vit:'Electrolytes at multivitamins para sa inahin. Colostrum o milk replacer para sa biik.',
-    why:'Bacterial infection sa suso at matris. Kailangan ng antibiotic at minsan hormone — reseta lang ng beterinaryo.'},
-
-  heat: {report:false, rx:false,
-    now:['Basain ang sahig o gumamit ng drip o sprinkler tuwing hapon.',
-         'Dagdagan ang bentilasyon — magbukas ng gilid o maglagay ng bentilador.',
-         'Ilipat ang oras ng pagpapakain sa umagang-umaga at gabi.',
-         'Siguraduhing laging may malamig at malinis na tubig, 1 litro kada minuto ang lakas.'],
-    vit:'Multivitamins at electrolytes sa inuming tubig hangga\'t mainit ang panahon.',
-    why:'Init ito, hindi impeksyon. Walang kailangang antibiotic.'},
-
-  abscess: {report:false, rx:true,
-    now:['HUWAG pilitin pisilin o butasin.',
-         'Markahan ang baboy at itala kung anong gamot ang naibigay dati.',
-         'Ipatingin sa beterinaryo.'],
-    vit:'Walang bitamina ang kailangan dito.',
-    why:'Impeksyon sa tinurukan. Ang beterinaryo ang magpapasya kung kailangang butasin at gamutin.'},
-
-  crush: {report:false, rx:false,
-    now:['Ilipat agad ang mga biik sa mainit na creep area o brooder.',
-         'Suriin ang init ng brooder — dalawang 50-watt na bombilya kapag malamig.',
-         'Latagan ng dayami, karton o telang sako ang higaan.',
-         'Maglagay ng tabing laban sa hangin at guard rails kung kaya.'],
-    vit:'Walang bitamina ang kailangan. Init at tuyong higaan ang lunas.',
-    why:'Hindi ito sakit. Malamig ang biik kaya sumisiksik sa inahin.'}
-};
-
 /* ---------- engine ---------- */
 var SX = {sel:{}, subject:'farm|', count:1, days:1, result:null};
 
-function sxAnalyze(selected){
+/* age group of the animal being checked: diseases of other ages are ranked lower */
+function sxAgeOf(subject){
+  var p = String(subject || '').split('|');
+  if(p[0] === 'sow') return 'inahin';
+  if(p[0] === 'litter'){ var L = getLitter(p[1]); if(!L) return '';
+    return (L.weanDate || daysBetween(L.farrowDate, todayStr()) > 30) ? 'walay' : 'biik'; }
+  if(p[0] === 'batch'){ var B = getBatch(p[1]); if(!B) return ''; return estWeight(B) < 25 ? 'walay' : 'palaki'; }
+  return '';
+}
+function sxAnalyze(selected, age){
   var ids = Object.keys(selected).filter(function(k){ return selected[k]; });
   var out = [];
   DISEASES.forEach(function(d){
@@ -3728,32 +5097,39 @@ function sxAnalyze(selected){
     var cover = score / max;
     /* how much of what the farmer saw this disease explains */
     var explain = score / ids.reduce(function(a,k){ return a + (w[k] ? w[k] : 1); }, 0.0001);
-    out.push({d:d, score:score, hits:hits,
-              pct:Math.round(100 * (cover*0.65 + explain*0.35))});
+    /* a disease that does not hit this age group is ranked well below */
+    var ageOk = !age || d.ag.indexOf(age) >= 0, f = ageOk ? 1 : 0.35;
+    out.push({d:d, score:score*f, hits:hits, ageOk:ageOk,
+              pct:Math.round(100 * (cover*0.65 + explain*0.35) * f)});
   });
   out.sort(function(a,b){ return b.score - a.score || b.pct - a.pct; });
-  return {ids:ids, list:out.slice(0,4)};
+  return {ids:ids, age:age, list:out.slice(0,4)};
 }
 
 /* red flags that override the ranking */
 function sxUrgency(sel, list){
+  if(sel.paltos && (sel.naglalaway || sel.kasukasuan || sel.hindi_makatayo)){
+    return {lvl:'report', t:'Posibleng FMD — iulat ngayon din',
+      m:'Huwag ilabas, ibenta, o ikatay ang baboy. Tawagan ang MAO o beterinaryo ngayon. Malaya ang Pilipinas sa FMD kaya dapat itong iulat agad.'};
+  }
   var reportable = ['biglaang_pagkamatay','maraming_namatay','pula_balat','laglag','tae_dugo'];
   var n = reportable.filter(function(k){ return sel[k]; }).length;
-  if(n >= 2 || (n >= 1 && sel.lagnat)){
+  if(n >= 2 || (n >= 1 && sel.lagnat && sel.pula_balat)){
     return {lvl:'report', t:'Posibleng ASF o Hog Cholera — iulat ngayon din',
-      m:'Ang pinagsamang palatandaan na ito ay kabilang sa mga dapat iulat. HUWAG ibenta, ikatay, o ilipat ang mga baboy. Tawagan agad ang Municipal Agriculture Office o beterinaryo ngayong araw. Ang pagtatago ng kaso ang pinakamabilis na paraan ng pagkalat.'};
+      m:'Huwag ibenta, ikatay, o ilipat ang baboy. Tawagan ang MAO o beterinaryo ngayon. Ang pagtatago ng kaso ang nagpapakalat ng sakit.'};
   }
-  var critical = ['kombulsyon','hindi_makatayo','namamaga_mata','paos','walang_gatas','nana_ari','mahirap_huminga'];
-  if(critical.some(function(k){ return sel[k]; })){
-    return {lvl:'urgent', t:'Kailangan ng beterinaryo ngayong araw',
-      m:'May palatandaan na mabilis lumala. Tawagan ang beterinaryo o livestock technician sa loob ng araw na ito. Gawin muna ang mga ligtas na hakbang sa ibaba habang naghihintay.'};
+  var critical = ['kombulsyon','hindi_makatayo','namamaga_mata','paos','walang_gatas','nana_ari','mahirap_huminga',
+                  'bula_dugo','nakatagilid_ulo','tae_lahat'];
+  if(n >= 1 || critical.some(function(k){ return sel[k]; })){
+    return {lvl:'urgent', t:'Tumawag sa beterinaryo ngayong araw',
+      m:'Mabilis lumala ang palatandaang ito. Gawin ang mga hakbang sa ibaba habang naghihintay.'};
   }
   if(sel.lagnat && sel.ayaw_kumain){
     return {lvl:'soon', t:'Ipatingin sa loob ng 24 oras',
-      m:'Ang lagnat na may kawalan ng gana ay karaniwang tanda ng impeksyon. Ihiwalay ang apektado at ipatingin bukas kung hindi bumuti.'};
+      m:'Ihiwalay ang may sakit. Kung hindi bumuti bukas, tawagan ang beterinaryo.'};
   }
-  return {lvl:'watch', t:'Obserbahan at itala araw-araw',
-    m:'Walang agarang panganib na nakikita sa mga sintomas na ito. Gawin ang mga hakbang sa ibaba at itala ang pagbabago araw-araw. Kung lumala o may madagdag na sintomas, suriin muli.'};
+  return {lvl:'watch', t:'Bantayan at itala araw-araw',
+    m:'Walang agarang panganib. Gawin ang mga hakbang sa ibaba. Kung lumala, suriin muli.'};
 }
 
 /* ---------- step 1: pick the animal and the signs ---------- */
@@ -3770,7 +5146,11 @@ function openSymptomCheck(){
 
   var body =
     '<p class="small muted">Piliin ang LAHAT ng nakikita mong palatandaan. Habang mas marami kang mapipili, mas malinaw ang magiging resulta.</p>'+
-    '<div class="field"><label for="sxSub">Aling alaga</label><select id="sxSub">'+opts+'</select></div>'+
+    '<div class="field"><label for="sxSub">Aling alaga</label><select id="sxSub" onchange="var a=sxAgeOf(this.value);if(a)document.getElementById(\'sxAge\').value=a">'+opts+'</select></div>'+
+    '<div class="field"><label for="sxAge">Edad ng apektado</label><select id="sxAge">'+
+      '<option value="">Hindi tiyak / iba-iba</option>'+
+      DZ_AGES.map(function(a){ return '<option value="'+a.k+'">'+esc(a.t)+' ('+esc(a.s)+')</option>'; }).join('')+'</select>'+
+      '<div class="hint">Mas tumpak ang resulta kapag alam ang edad.</div></div>'+
     '<div class="f2">'+
       '<div class="field"><label for="sxCount">Ilan ang apektado</label>'+
         '<input id="sxCount" type="number" min="1" max="500" value="1"></div>'+
@@ -3802,7 +5182,8 @@ function runSymptomCheck(){
   SX.subject = mval('sxSub') || 'farm|';
   SX.count = num(mval('sxCount'),1);
   SX.days = num(mval('sxDays'),0);
-  SX.result = sxAnalyze(SX.sel);
+  SX.age = mval('sxAge') || '';
+  SX.result = sxAnalyze(SX.sel, SX.age);
   showSymptomResult();
 }
 
@@ -3814,37 +5195,26 @@ function showSymptomResult(){
   var h = '<div class="note '+noteCls+'"><strong>'+esc(u.t)+'</strong>'+esc(u.m)+'</div>';
 
   h += '<div class="note blue mt"><strong>Hindi ito diagnosis</strong>'+
-    'Ipinapakita lang nito kung anong sakit ang KARANIWANG may ganitong palatandaan. '+
-    'Ang beterinaryo o livestock technician lang ang makakapagsabi kung ano talaga ang sakit.</div>';
+    'Ipinapakita nito ang sakit na KARANIWANG may ganitong palatandaan'+(r.age ? ' sa '+esc(dzAgeT(r.age).toLowerCase()) : '')+'. '+
+    'Ang beterinaryo lang ang makakapagsabi ng tunay na sakit.</div>';
 
   h += '<h4 class="eyebrow mt2">Mga posibleng tugma</h4>';
   if(!r.list.length){
-    h += '<div class="note">Walang tumugmang sakit sa mga napiling palatandaan. Itala pa rin ito at obserbahan araw-araw.</div>';
+    h += '<div class="note">Walang tumugmang sakit. Itala pa rin ito at bantayan araw-araw.</div>';
   }
   r.list.forEach(function(x, i){
     var care = DZ_CARE[x.d.id] || {};
     var bar = x.pct >= 60 ? '' : (x.pct >= 35 ? 'hi' : 'max');
-    h += '<div class="card" style="margin-top:10px'+(i===0?';border-color:#B7CDBF':'')+'">'+
-      '<div class="card-h"><div><h3 class="card-t" style="margin:0;font-size:16px">'+esc(x.d.n)+'</h3>'+
-        '<div class="small muted">'+esc(x.d.tl)+'</div></div>'+
-        (x.d.sev==='critical'?'<span class="badge b-red">Malubha</span>':
-         x.d.sev==='serious'?'<span class="badge b-amber">Seryoso</span>':'<span class="badge b-grey">Karaniwan</span>')+
-      '</div>'+
+    h += '<div class="card sx-card" style="margin-top:10px'+(i===0?';border-color:#B7CDBF':'')+'">'+
+      '<div class="card-h"><div><h3 class="card-t" style="margin:0;font-size:16px">'+(i+1)+'. '+esc(x.d.n)+'</h3>'+
+        '<div class="small muted">'+esc(x.d.tl)+' · '+esc(dzTypeT(x.d.ty))+'</div></div>'+dzSevBadge(x.d)+'</div>'+
       '<div class="row-b tiny muted" style="margin-bottom:4px"><span>Lakas ng tugma</span>'+
         '<span class="mono">'+x.pct+'%</span></div>'+
       '<div class="meter"><i class="'+bar+'" style="width:'+Math.max(4,x.pct)+'%"></i></div>'+
-      '<div class="small mt"><b>Tumugmang palatandaan:</b> '+
-        x.hits.map(function(k){ return esc(SX_LABEL[k]); }).join('; ')+'</div>'+
-
-      (care.now ? '<h4 class="eyebrow mt2">Magagawa mo ngayon</h4><ul style="margin:0;padding-left:19px;font-size:14px">'+
-        care.now.map(function(s){ return '<li style="margin-bottom:4px">'+esc(s)+'</li>'; }).join('')+'</ul>' : '')+
-
-      (care.vit ? '<div class="note green mt"><strong>Bitamina at suporta (walang reseta)</strong>'+esc(care.vit)+'</div>' : '')+
-
-      (care.rx
-        ? '<div class="note mt"><strong>Kailangan ng resetang gamot</strong>'+esc(care.why||'')+
-          '<br><br>Hindi nagbibigay ang app na ito ng pangalan o dose ng antibiotic. Gumawa ng referral slip sa ibaba at ipakita sa beterinaryo — siya ang pipili ng tamang gamot, dose, at bilang ng araw bago maikatay.</div>'
-        : (care.why ? '<div class="note mt"><strong>Kailangan ba ng antibiotic?</strong>'+esc(care.why)+'</div>' : ''))+
+      (!x.ageOk ? '<div class="tiny muted mt">Bihira ito sa edad na pinili mo.</div>' : '')+
+      '<div class="small mt"><b>Tumugma:</b> '+x.hits.map(function(k){ return esc(SX_LABEL[k]); }).join('; ')+'</div>'+
+      (x.d.zoo ? '<div class="tiny mt" style="color:var(--amber)"><b>Nakakahawa sa tao.</b> Magsuot ng guwantes at maghugas ng kamay.</div>' : '')+
+      careSteps(care)+
     '</div>';
   });
 
@@ -3858,11 +5228,11 @@ function showSymptomResult(){
 
 function abxNote(){
   return '<div class="note red mt2"><strong>Bakit hindi basta-basta ang antibiotic</strong>'+
-    '<b>1.</b> Ang ASF at hog cholera ay virus — walang epekto ang antibiotic at nagpapatagal lang ng pag-uulat.<br>'+
-    '<b>2.</b> Ang maling gamot o kulang na dose ay nagpaparesistant sa bacteria, kaya\'t hindi na gumagana ang gamot sa susunod.<br>'+
-    '<b>3.</b> May withdrawal period ang bawat gamot. Kapag naikatay o naibenta bago matapos ito, may residue ang karne — bawal ito at delikado sa kakain.<br>'+
-    '<b>4.</b> Sa ilalim ng RA 9268, ang lisensiyadong beterinaryo lang ang maaaring magreseta.<br><br>'+
-    'Kapag nagreseta na ang beterinaryo, itala ito sa tab na Kalusugan. Awtomatikong bibilangin ng app ang withdrawal at babalaan ka bago ang market day.</div>';
+    '<b>1.</b> Walang epekto ang antibiotic sa virus (ASF, hog cholera, PED, PRRS).<br>'+
+    '<b>2.</b> Ang maling gamot o kulang na dose ay nagpapahina sa gamot sa susunod.<br>'+
+    '<b>3.</b> May withdrawal ang bawat gamot. Bawal ikatay o ibenta bago ito matapos.<br>'+
+    '<b>4.</b> Beterinaryo lang ang pwedeng magreseta (RA 9268).<br><br>'+
+    'Itala ang reseta sa tab na Kalusugan. Bibilangin ng app ang withdrawal.</div>';
 }
 
 /* ---------- referral slip for the vet ---------- */
@@ -4479,6 +5849,7 @@ function markPending(fid, key){
 function pendingValue(fid, key){
   var name = key.slice(2);
   if(key.charAt(0) === 't'){ var t = taskByKey(name); return t ? (t.done || null) : null; }
+  if(key.charAt(0) === 'l'){ var lm = (DB.ledger || {})[fid] || {}; return lm[name] || null; }
   var v = (DB.biosec[fid] || {})[name];
   return v === undefined ? null : v;
 }
@@ -4488,6 +5859,15 @@ function applyState(d){
   if(d.biosec && typeof d.biosec === 'object'){
     var bs = DB.biosec[fid] || (DB.biosec[fid] = {});
     for(var k in d.biosec) if(safeKey(k) && !pend['b:'+k]) bs[k] = d.biosec[k];
+  }
+  if(d.ledger && typeof d.ledger === 'object'){
+    DB.ledger = DB.ledger || {};
+    var lm = DB.ledger[fid] || (DB.ledger[fid] = {});
+    for(var lk in d.ledger){
+      if(!safeId(lk) || pend['l:'+lk]) continue;
+      lm[lk] = d.ledger[lk] === null ? null : cleanLedger(d.ledger[lk], lk, fid);
+    }
+    if(typeof ECON_VER === 'number') ECON_VER++;
   }
   if(d.taskDone && typeof d.taskDone === 'object'){
     DB.stateDone = DB.stateDone || {};
@@ -4576,13 +5956,22 @@ function cloudPush(){
     if(S.role === 'admin'){ var o = findFarmer(fid); if(!o || !o.uid) return; }
     var keys = Object.keys(pendAll[fid] || {});
     if(!keys.length) return;
-    var sd = {farmerId:fid, updated:stamp}, td = {}, bs = {}, sent = {}, nT = 0, nB = 0;
+    var sd = {farmerId:fid, updated:stamp}, td = {}, bs = {}, lg = {}, sent = {}, nT = 0, nB = 0, nL = 0;
     keys.forEach(function(k){
       var v = pendingValue(fid, k); sent[k] = v;
-      if(k.charAt(0) === 't'){ td[k.slice(2)] = v; nT++; } else { bs[k.slice(2)] = v; nB++; }
+      var c0 = k.charAt(0);
+      if(c0 === 't'){ td[k.slice(2)] = v; nT++; }
+      else if(c0 === 'l'){
+        /* a ledger entry always goes whole (the cloud merges maps key by key) */
+        var w = null;
+        if(v){ w = {}; for(var f in v) if(f !== 'farmerId') w[f] = v[f]; }
+        lg[k.slice(2)] = w; nL++;
+      }
+      else { bs[k.slice(2)] = v; nB++; }
     });
     if(nT) sd.taskDone = td;
     if(nB) sd.biosec = bs;
+    if(nL) sd.ledger = lg;
     items.push({farmId:fid, col:'state', id:'main', data:sd});
     sentState.push({fid:fid, sent:sent});
   });
@@ -4784,7 +6173,7 @@ function renderReports(){
     '<div class="f2">'+
       '<div class="field"><label for="rpType">Uri ng ulat</label><select id="rpType" onchange="RPT=this.value;renderReports()">'+
         [['tasks','Iskedyul ng gawain'],['sows','Inahin at pagpapakasta'],['litters','Panganganak at biik'],
-         ['batches','Palakihing baboy'],['econ','Pagsusuri: break-even, ADG, FCR'],['health','Tala ng kalusugan'],['history','Kasaysayan ng babuyan']]
+         ['batches','Palakihing baboy'],['econ','Pagsusuri: break-even, ADG, FCR'],['ledger','Gastos, kita at puhunan'],['health','Tala ng kalusugan'],['history','Kasaysayan ng babuyan']]
         .map(function(o){ return '<option value="'+o[0]+'"'+(RPT===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+
       '</select></div>'+
       '<div class="field"'+(RPT==='tasks'?'':' style="visibility:hidden"')+'><label for="rpRange">Saklaw</label>'+
@@ -4857,6 +6246,7 @@ function reportData(){
     return {title:'Panganganak at biik', cols:pre.concat(['Inahin','Petsa ng panganak','Buhay','Patay','Petsa ng walay','Nawalay','Kalagayan']), rows:rows3};
   }
   if(RPT === 'econ') return econReportData();
+  if(RPT === 'ledger') return ledgerReportData();
   if(RPT === 'batches'){
     var rows4 = mine(DB.batches).map(function(B){
       var kg = estWeight(B);
@@ -5001,6 +6391,7 @@ function purgeFarmLocal(fid){
     DB[c] = (DB[c] || []).filter(function(r){ return r.farmerId !== fid; });
   });
   if(DB.biosec) delete DB.biosec[fid];
+  if(DB.ledger) delete DB.ledger[fid];
   if(CLOUD.shadow){
     if(CLOUD.shadow.farmers) delete CLOUD.shadow.farmers[fid];
   }
@@ -5174,12 +6565,23 @@ function doRestore(mergeOnly){
                  ['sowId','breedingId','refId','subjectId'].every(function(f){ return !r[f] || safeId(r[f]); });
         });
       });
+      /* farm ledger: rebuilt entry by entry from known fields */
+      var lgIn = incoming.ledger && typeof incoming.ledger === 'object' ? incoming.ledger : {}, lgOut = {};
+      Object.keys(lgIn).forEach(function(fid){
+        if(!safeId(fid) || !lgIn[fid] || typeof lgIn[fid] !== 'object') return;
+        var m = {};
+        Object.keys(lgIn[fid]).forEach(function(id){ var e = cleanLedger(lgIn[fid][id], id, fid); if(e) m[id] = e; });
+        lgOut[fid] = m;
+      });
+      incoming.ledger = lgOut;
     }catch(e){
       return merr('rsErr','Hindi tanggap na backup file. Walang binago.');
     }
+    var lgCount = 0;
+    Object.keys(incoming.ledger).forEach(function(f){ lgCount += Object.keys(incoming.ledger[f]).length; });
     var counts = ['farmers','sows','breedings','litters','batches','tasks','health'].map(function(k){
       return (incoming[k]||[]).length + ' ' + k;
-    }).join(', ');
+    }).join(', ') + ', ' + lgCount + ' ledger';
 
     if(mergeOnly){
       confirmBox('Isama ang backup',
@@ -5193,6 +6595,12 @@ function doRestore(mergeOnly){
             DB[k].forEach(function(r){ have[r.id] = 1; });
             incoming[k].forEach(function(r){ if(r && r.id && !have[r.id]){ DB[k].push(r); added++; } });
           });
+          Object.keys(incoming.ledger).forEach(function(fid){
+            var m = ledgerMap(fid);
+            Object.keys(incoming.ledger[fid]).forEach(function(id){
+              if(!(id in m)){ ledgerPut(fid, incoming.ledger[fid][id]); added++; }
+            });
+          });
           if(saveDB()){ refresh(); toast('Naidagdag ang '+added+' bagong talaan.','good',5000); }
         });
     } else {
@@ -5203,6 +6611,10 @@ function doRestore(mergeOnly){
           var base = blankDB();
           for(var k in base){ if(!(k in incoming)) incoming[k] = base[k]; }
           DB = incoming;
+          /* restored ledger entries must reach the cloud */
+          Object.keys(DB.ledger).forEach(function(fid){
+            Object.keys(DB.ledger[fid]).forEach(function(id){ markPending(fid, 'l:'+id); });
+          });
           if(saveDB()){
             toast('Naibalik ang backup.','good');
             if(!isAdmin() && !findFarmer(S.farmerId)) return doLogout();

@@ -311,6 +311,114 @@ test('Front end', 'No horizontal overflow on a 360 px phone (all tabs)', async (
   rec('Front end', 'No horizontal overflow on a 360 px phone (all tabs)', !bad.length, bad.join(', '));
 });
 
+/* ======================== PAGSUSURI + KALUSUGAN ======================== */
+test('Pagsusuri', 'Expense entered on phone A shows on phone B; a delete on B reaches A', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000041', pin: '1234' });
+  await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000041', '1234'); await waitSync(B.page);
+  await modal(A.page, () => { showTab('analysis'); openLedgerForm('exp'); }, { '#lxCat': 'elec', '#lxAmt': '1850' }, () => saveLedger('exp'));
+  // both phones add at the same moment
+  await Promise.all([
+    modal(A.page, () => openLedgerForm('exp'), { '#lxCat': 'water', '#lxAmt': '400' }, () => saveLedger('exp')),
+    modal(B.page, () => openLedgerForm('exp'), { '#lxCat': 'labor', '#lxAmt': '3000' }, () => saveLedger('exp')),
+  ]);
+  await waitSync(A.page, 4000); await waitSync(B.page, 1500);
+  const sumOf = (pg) => pg.evaluate(() => ledgerAll(S.farmerId).reduce((t, e) => t + e.amt, 0));
+  const a1 = await sumOf(A.page), b1 = await sumOf(B.page);
+  await B.page.evaluate(() => { var e = ledgerAll(S.farmerId).filter((x) => x.cat === 'elec')[0]; ledgerDel(S.farmerId, e.id); saveDB(); });
+  await waitSync(B.page, 3500); await waitSync(A.page, 1000);
+  const a2 = await sumOf(A.page);
+  rec('Pagsusuri', 'Expense entered on phone A shows on phone B; a delete on B reaches A',
+    a1 === 5250 && b1 === 5250 && a2 === 3400, `A ₱${a1}, B ₱${b1} (want 5250); after delete on B, A ₱${a2} (want 3400)`);
+});
+
+test('Pagsusuri', 'Cost per piglet and SRP match the HOG PRODUCTION workbook', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000042', pin: '1234' });
+  const r = await A.page.evaluate(() => {
+    var fid = S.farmerId, t = todayStr(), d0 = addDays(t, -150);
+    DB.sows.push({id:'s1', farmerId:fid, tag:'S-01', parity:1, active:true});
+    DB.litters.push({id:'L1', farmerId:fid, sowId:'s1', farrowDate:addDays(t, -60), alive:11, still:0, mummy:0,
+      weanDate:addDays(t, -30), weanCount:10, active:true});
+    function put(e){ e.id = uid('lx'); e.date = e.date || d0; ledgerPut(fid, cleanLedger(e, e.id, fid)); }
+    /* the workbook's FS for SOW, one cycle */
+    put({k:'exp', cat:'feed', unit:'sow', feed:'grower', bags:0.5, kgBag:50, kg:25, amt:0.5*2113});
+    put({k:'exp', cat:'feed', unit:'sow', feed:'gestating', bags:4, kgBag:50, kg:200, amt:4*1977});
+    put({k:'exp', cat:'feed', unit:'sow', feed:'lactating', bags:3.96, kgBag:50, kg:198, amt:3.96*2113});
+    put({k:'exp', cat:'feed', unit:'sow', feed:'booster', amt:500});
+    put({k:'exp', cat:'feed', unit:'sow', feed:'prestarter', bags:3.75, kgBag:20, kg:75, amt:3.75*1544});
+    put({k:'exp', cat:'elec', unit:'sow', amt:2000});
+    /* sow 30,000 → 10,000 cull value over 3 years; pen 25,000 over 3 years — half a year each */
+    var half = Math.round(365/2);
+    put({k:'asset', cat:'breeder', unit:'sow', value:30000, salvage:10000, years:3, amt:30000, date:addDays(t, -(half-1))});
+    put({k:'asset', cat:'building', unit:'sow', value:25000, salvage:0, years:3, amt:25000, date:addDays(t, -(half-1))});
+    saveDB();
+    var P = econPrefs(); P.roi = 15;
+    var R = farmFS(fid, addDays(t, -(half-1)), t, P);
+    var Hs = herdStats(mine(DB.sows), mine(DB.litters), mine(DB.breedings));
+    var M = sowMetrics(R, Hs, fid, P);
+    showTab('analysis');
+    return {total:R.sow.tc, per:M.perPiglet, srp:M.srp, feed:R.sow.cost.feed, html:document.getElementById('tab-analysis').innerText.length};
+  });
+  // workbook: total 33,121.98 · per piglet 3,312.20 · SRP 3,809.03
+  const ok = Math.abs(r.total - 33121.98) < 40 && Math.abs(r.per - 3312.20) < 4 && Math.abs(r.srp - 3809.03) < 5;
+  rec('Pagsusuri', 'Cost per piglet and SRP match the HOG PRODUCTION workbook', ok && !A.page.errors.length,
+    `total ₱${r.total.toFixed(2)} (33,121.98), per piglet ₱${r.per.toFixed(2)} (3,312.20), SRP ₱${r.srp.toFixed(2)} (3,809.03)` + (A.page.errors.length ? ' · page errors' : ''));
+});
+
+test('Pagsusuri', 'Ledger feed for a batch drives FCR and break-even automatically', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000043', pin: '1234' });
+  const r = await A.page.evaluate(() => {
+    var fid = S.farmerId, t = todayStr(), start = addDays(t, -100);
+    DB.batches.push({id:'B1', farmerId:fid, active:true, name:'T', start:start, head:10, headStart:10, startKg:20, adg:650,
+      pigletPrice:4000, curKg:85, curKgDate:t});
+    saveDB();
+    var before = batchEcon(getBatch('B1'));
+    /* 20 bags × 50 kg bought for the batch through the farm ledger, + a power bill for the whole farm */
+    ledgerPut(fid, cleanLedger({k:'exp', cat:'feed', unit:'fat', bid:'B1', bags:36, kgBag:50, kg:1800, amt:36*2100, date:addDays(start, 5)}, 'lxA', fid));
+    ledgerPut(fid, cleanLedger({k:'exp', cat:'elec', unit:'all', amt:3000, date:addDays(t, -20)}, 'lxB', fid));
+    saveDB();
+    var E2 = batchEcon(getBatch('B1'));
+    return {fcr0:before.fcr, fcr:E2.fcr, adg:E2.adg, share:E2.cost.share, feed:E2.cost.feed};
+  });
+  // 1,800 kg feed ÷ (85−20)×10 = 650 kg gain → FCR 2.77; ADG (85−20)/100 days = 650 g
+  const ok = r.fcr0 === null && Math.abs(r.fcr - 1800 / 650) < 0.01 && Math.abs(r.adg - 650) < 1 && Math.abs(r.share - 3000) < 1 && r.feed === 75600;
+  rec('Pagsusuri', 'Ledger feed for a batch drives FCR and break-even automatically', ok,
+    `FCR ${r.fcr0} → ${r.fcr && r.fcr.toFixed(2)} (2.77), ADG ${Math.round(r.adg)} (650), shared power ₱${Math.round(r.share)} (3000, no sows so all to fattening), feed ₱${r.feed}`);
+});
+
+test('Pagsusuri', 'Backup restore keeps the ledger and drops unsafe entries', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000044', pin: '1234' });
+  const r = await A.page.evaluate(() => {
+    var fid = S.farmerId, good = {k:'exp', cat:'elec', unit:'all', amt:999, date:todayStr()};
+    var file = JSON.parse(JSON.stringify(DB));
+    file.ledger = {}; file.ledger[fid] = {okId:good, 'bad"><img src=x onerror=alert(1)>':good};
+    file.ledger['x"y'] = {z:good};
+    var out = null;
+    var dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(file)], 'b.json'));
+    openModal('r', '<input type="file" id="restoreFile"><div id="rsErr"></div>');
+    document.getElementById('restoreFile').files = dt.files;
+    window.confirmBox = function(t, m, ok, cb){ cb(); };
+    doRestore(false);
+    return new Promise((res) => setTimeout(() => res({ids:Object.keys(DB.ledger[S.farmerId] || {}), farms:Object.keys(DB.ledger), pend:!!(DB.syncPending[fid]||{})['l:okId']}), 600));
+  });
+  rec('Pagsusuri', 'Backup restore keeps the ledger and drops unsafe entries',
+    r.ids.join() === 'okId' && r.farms.length === 1 && r.pend, `kept ${r.ids.join()} · farms ${r.farms.length} · queued for cloud: ${r.pend}`);
+});
+
+test('Kalusugan', 'Symptom check ranks diseases for the right age group', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000045', pin: '1234' });
+  const r = await A.page.evaluate(() => {
+    var o = (a) => { var m = {}; a.forEach((k) => m[k] = true); return m; };
+    var biik = sxAnalyze(o(['pagtatae', 'tae_lahat', 'pagsusuka', 'ayaw_kumain']), 'biik').list.slice(0, 3).map((x) => x.d.id);
+    var palaki = sxAnalyze(o(['ubo', 'mahirap_huminga', 'lagnat']), 'palaki').list.slice(0, 3).map((x) => x.d.id);
+    var urg = sxUrgency(o(['lagnat', 'pula_balat', 'biglaang_pagkamatay']));
+    return {biik, palaki, urg: urg.lvl};
+  });
+  const ok = r.biik.indexOf('ped') >= 0 && r.urg === 'report' && r.palaki.some((x) => ['pneumonia', 'app', 'flu', 'prrs'].indexOf(x) >= 0);
+  rec('Kalusugan', 'Symptom check ranks diseases for the right age group', ok,
+    `piglets with watery scours: ${r.biik.join(', ')} · growers with cough: ${r.palaki.join(', ')} · ASF-like signs: ${JSON.stringify(r.urg).slice(0, 40)}`);
+});
+
 (async () => {
   for (const t of T) {
     if (only && !t.name.toLowerCase().includes(only.toLowerCase()) && !t.area.toLowerCase().includes(only.toLowerCase())) continue;

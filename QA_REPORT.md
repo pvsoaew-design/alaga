@@ -7,7 +7,7 @@ Chromium against a simulated shared cloud with several phones.
 
 | | Before | After this branch |
 |---|---|---|
-| Tests passing | 8 / 25 | 24 / 25 |
+| Tests passing | 8 / 25 | 29 / 30 (5 new tests for Pagsusuri and Kalusugan) |
 
 ## Multi-device (the biggest risk — data was silently lost)
 
@@ -70,6 +70,41 @@ break-even, profit, PSY.
 - Admin with 80 farms / 10,880 tasks: refresh ~1.45 s → ~0.15–0.2 s.
 - Installable app + offline start (manifest, icons, service worker). Before, the
   page could not open at all with no signal.
+
+## Pagsusuri (analysis) — added Dec 3, 2026
+
+Based on the owner's *HOG PRODUCTION ASSUMPTION* workbook (FS for SOW, FS_Fattening, FS_for Marketing).
+
+- **Farm ledger.** The owner records actual spending: feed (bags × price per bag, kg per bag),
+  electricity, water, labour, transport, medicine, essentials and other. Each entry is for the sow unit,
+  the fattening unit, one batch, or the whole farm (split by feed use). Income: piglet sales, culled
+  breeders, other. Capital: pens/buildings, equipment and bought breeders become depreciation
+  (value − end value) ÷ years, as in the workbook.
+- **ADG and FCR are automatic.** Feed bought for a batch through the ledger counts toward that batch's FCR
+  and break-even. Shared power, water, labour and pen depreciation are spread over the batches by head-days.
+- **Statements in the workbook's layout:** cost per piglet, SRP = cost × (1 + ROI), income per piglet,
+  per sow per cycle/year/month; cost per kg live weight, income per kg, per head, per batch and per month;
+  sell live vs. slaughter and sell pork (recovery %, pork price, offal, slaughter fee).
+- **Charts:** production flow (sows → served → farrowed → born alive → weaned → fattening → sold, with
+  losses at each step), monthly cost vs. income (hover/tap for values, table view), ranked cost structure.
+- **Advice:** short, numbered steps sorted by urgency (losses, FCR, ADG, mortality, piglet price, PSY,
+  pre-wean deaths, feed and medicine share vs. the workbook's 60–71% and 5%).
+- Ledger entries sync between phones item by item (same path as task ticks), survive backup/restore,
+  and are in the Ulat tab as a CSV report.
+- Check against the workbook: the FS for SOW example gives ₱3,314.25 per piglet in the app vs.
+  ₱3,312.20 in the workbook. The gap is depreciation counted per day (183 days) instead of exactly half a year.
+
+## Kalusugan (health) — added Dec 3, 2026
+
+- 28 common swine diseases in the Philippine setting (ASF, hog cholera, PED, PRRS, PCV2, swine flu,
+  Japanese encephalitis, parvovirus, FMD, E. coli scours, clostridial, greasy pig, edema disease,
+  *Strep suis*, Glässer's, pneumonia, APP, erysipelas, dysentery, leptospirosis, MMA, worms,
+  coccidiosis, mange, anemia, crushing, heat stress, abscess). Sources: ITCPH, BAI/DA, and peer-reviewed
+  Philippine studies (listed in the app).
+- Filter by age (piglet, weaner, grower/finisher, sow/boar) and by type (virus, bacteria, parasite, management).
+- Symptom check now asks the age and ranks diseases of that age first; ASF/hog cholera/FMD red flags say
+  "report now". Advice after the check is short numbered steps: what to do now, what not to do, when to call
+  the vet. No drug doses are given.
 
 ## Recommendations (not done)
 
