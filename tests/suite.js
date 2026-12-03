@@ -1,0 +1,324 @@
+// ALAGA test suite. Usage: node suite.js [filter]
+const { setup, signup, login, modal, waitSync, sleep, pill } = require('./lib');
+const R = [];
+function rec(area, name, pass, detail) {
+  R.push({ area, name, pass, detail });
+  console.log(`${pass ? 'PASS' : 'FAIL'}  [${area}] ${name}${detail ? '  — ' + detail : ''}`);
+}
+const only = process.argv[2];
+const T = [];
+const test = (area, name, fn) => T.push({ area, name, fn });
+
+/* helper: a farmer with a sow + an active service (so auto tasks exist) */
+async function farmWithSow(page, svcDaysAgo = 20) {
+  await modal(page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null));
+  await page.evaluate((d) => { openBreedForm(); document.getElementById('brSvc').value = addDays(todayStr(), -d); saveBreeding(null); }, svcDaysAgo);
+}
+
+/* ======================== MULTI-DEVICE ======================== */
+test('Multi-device', 'Edit on phone B reaches phone A (and back)', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000001', pin: '1234' });
+  await farmWithSow(A.page); await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000001', '1234'); await waitSync(B.page);
+  await B.page.evaluate(() => { var s = mine(DB.sows)[0]; openSowForm(s.id); document.getElementById('swNotes').value = 'from B'; saveSow(s.id); });
+  await waitSync(B.page, 3500);
+  const a = await A.page.evaluate(() => mine(DB.sows)[0].notes);
+  await A.page.evaluate(() => { var s = mine(DB.sows)[0]; openSowForm(s.id); document.getElementById('swNotes').value = 'from A'; saveSow(s.id); });
+  await waitSync(A.page, 3500);
+  const b = await B.page.evaluate(() => mine(DB.sows)[0].notes);
+  rec('Multi-device', 'Edit on phone B reaches phone A (and back)', a === 'from B' && b === 'from A', `A sees "${a}", B sees "${b}"`);
+});
+
+test('Multi-device', 'Two phones tick different tasks at the same time', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000002', pin: '1234' });
+  await farmWithSow(A.page, 20); await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000002', '1234'); await waitSync(B.page);
+  const keys = await A.page.evaluate(() => myTasks().filter((t) => !t.done).slice(0, 2).map((t) => t.autoKey));
+  // both phones tap within the same second
+  await Promise.all([
+    A.page.evaluate((k) => toggleTask(taskByKey(k).id), keys[0]),
+    B.page.evaluate((k) => toggleTask(taskByKey(k).id), keys[1]),
+  ]);
+  await sleep(5000);
+  const st = (p) => p.evaluate((ks) => ks.map((k) => !!taskByKey(k).done), keys);
+  const a = await st(A.page), b = await st(B.page);
+  const ok = a.every(Boolean) && b.every(Boolean);
+  rec('Multi-device', 'Two phones tick different tasks at the same time', ok, `phone A sees [${a}], phone B sees [${b}] (expected both true)`);
+});
+
+test('Multi-device', 'Phone A adds an expense while phone B records a sale (same batch)', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000003', pin: '1234' });
+  await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 10, '#baKg': 20 }, () => saveBatch(null));
+  await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000003', '1234'); await waitSync(B.page);
+  const id = await A.page.evaluate(() => mine(DB.batches)[0].id);
+  await Promise.all([
+    A.page.evaluate((id) => { openEcon(id); document.getElementById('exAmt').value = '5000'; addExpense(id); closeModal(); }, id),
+    B.page.evaluate((id) => { openEcon(id); document.getElementById('slHead').value = '2'; document.getElementById('slKg').value = '180';
+      document.getElementById('slPrice').value = '200'; addSale(id); closeModal(); }, id),
+  ]);
+  await sleep(5000);
+  const look = (p) => p.evaluate((id) => { var B = getBatch(id); return { exp: (B.exp || []).length, sales: (B.sales || []).length, head: B.head }; }, id);
+  const a = await look(A.page), b = await look(B.page);
+  const ok = a.exp === 1 && a.sales === 1 && b.exp === 1 && b.sales === 1;
+  rec('Multi-device', 'Phone A adds an expense while phone B records a sale (same batch)', ok, `A ${JSON.stringify(a)}  B ${JSON.stringify(b)} (expected exp:1 sales:1 head:8)`);
+});
+
+test('Multi-device', 'Task ticks made while the app opened without internet survive the next sync', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000004', pin: '1234' });
+  await farmWithSow(A.page, 20); await waitSync(A.page);
+  // tick one task online so the cloud has a state doc
+  const keys = await A.page.evaluate(() => myTasks().filter((t) => !t.done).slice(0, 3).map((t) => t.autoKey));
+  await A.page.evaluate((k) => toggleTask(taskByKey(k).id), keys[0]); await waitSync(A.page);
+  // next day: no signal, the Firebase SDK cannot load; farmer ticks two more tasks + a biosecurity item
+  E.cloud.faults.A = { sdkBlocked: true };
+  await A.page.reload(); await sleep(1500);
+  await A.page.evaluate((ks) => { toggleTask(taskByKey(ks[1]).id); toggleTask(taskByKey(ks[2]).id); setBiosec('fence', true); }, keys);
+  const before = await A.page.evaluate((ks) => ks.map((k) => !!taskByKey(k).done), keys);
+  // signal comes back, app reopened
+  E.cloud.faults.A = {};
+  await A.page.reload(); await sleep(5000);
+  const after = await A.page.evaluate((ks) => ks.map((k) => !!taskByKey(k).done), keys);
+  const fence = await A.page.evaluate(() => !!(DB.biosec[S.farmerId] || {}).fence);
+  const ok = after.every(Boolean) && fence;
+  rec('Multi-device', 'Task ticks made while the app opened without internet survive the next sync', ok,
+    `offline: [${before}] → after sync: [${after}], biosecurity tick kept: ${fence}`);
+});
+
+test('Multi-device', 'One failed upload does not make the phone overwrite newer edits', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000006', pin: '1234' });
+  await farmWithSow(A.page); await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000006', '1234'); await waitSync(B.page);
+  // A's next upload fails (e.g. permission error / quota) and its listeners stall for a few seconds (bad signal)
+  E.cloud.faults.A = { failWrites: 1 };
+  await A.page.evaluate(() => setBiosec('fence', true)); await sleep(2500);
+  E.cloud.faults.A = { offline: true };                  // A misses B's next edit
+  await B.page.evaluate(() => { var s = mine(DB.sows)[0]; openSowForm(s.id); document.getElementById('swNotes').value = 'B edit'; saveSow(s.id); });
+  await waitSync(B.page, 2500);
+  E.cloud.faults.A = {};                                 // A back; farmer taps something unrelated
+  await A.page.evaluate(() => { cloudPush(); });
+  await sleep(6000);
+  const cloud = [...E.cloud.docs.entries()].find(([p]) => p.includes('/sows/'))[1].notes;
+  const b = await B.page.evaluate(() => mine(DB.sows)[0].notes);
+  rec('Multi-device', 'One failed upload does not make the phone overwrite newer edits', cloud === 'B edit' && b === 'B edit',
+    `cloud now has notes="${cloud}", phone B shows "${b}" (expected "B edit")`);
+});
+
+test('Multi-device', 'Same number typed as +63… on a second phone finds the account', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000007', pin: '1234' });
+  await waitSync(A.page);
+  const B = await E.open('B');
+  await B.page.evaluate(() => showPane('paneFarmerIn'));
+  await B.page.fill('#liMobile', '+639170000007'); await B.page.fill('#liPin', '1234');
+  await B.page.click('#paneFarmerIn button.btn.wide.mt'); await sleep(3000);
+  const inApp = await B.page.$eval('#appView', (e) => !e.classList.contains('hide'));
+  const err = await B.page.$eval('#liErr', (e) => e.textContent);
+  rec('Multi-device', 'Same number typed as +63… on a second phone finds the account', inApp, inApp ? '' : `login refused: "${err}"`);
+});
+
+test('Multi-device', 'Closing and reopening the app keeps the farmer logged in', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000008', pin: '1234' }); await waitSync(A.page);
+  const p2 = await A.ctx.newPage(); await p2.goto(E.url); await sleep(1500);   // new tab = reopened app
+  const inApp = await p2.$eval('#appView', (e) => !e.classList.contains('hide'));
+  const fbUser = await p2.evaluate(() => !!localStorage.getItem('__fakeauth') && localStorage.getItem('__fakeauth') !== 'null');
+  rec('Multi-device', 'Closing and reopening the app keeps the farmer logged in', inApp,
+    inApp ? '' : `login screen shown again (session is per-tab), while the cloud account is still signed in: ${fbUser}`);
+});
+
+/* ======================== SECURITY ======================== */
+test('Security', 'Farm/record IDs from the cloud cannot inject script into the Admin screen', async (E) => {
+  // one farmer writes a farm doc whose ID is HTML; the admin opens the farmer list
+  const evil = 'x"><img src=x onerror="window.__pwned=1">';
+  E.cloud.docs.set('farms/' + evil, { id: evil, name: 'N', farm: 'F', mobile: '09999999999', uid: 'u999', created: '2026-01-01', updated: '2026-01-01T00:00:00Z' });
+  E.cloud.users.set('admin@x.ph', { pass: 'secret123', uid: 'uadmin' });
+  E.cloud.docs.set('admins/uadmin', { ok: true });
+  const AD = await E.open('ADMIN', { viewport: { width: 1200, height: 900 } });
+  await AD.page.evaluate(() => setLoginMode('admin'));
+  await AD.page.fill('#adEmail', 'admin@x.ph'); await AD.page.fill('#adCode', 'secret123');
+  await AD.page.click('#adBtn'); await AD.page.waitForSelector('#appView:not(.hide)');
+  await sleep(2500);
+  await AD.page.evaluate(() => showTab('farmers')); await sleep(800);
+  const pwned = await AD.page.evaluate(() => !!window.__pwned);
+  rec('Security', 'Farm/record IDs from the cloud cannot inject script into the Admin screen', !pwned,
+    pwned ? 'injected <img onerror> ran in the Admin browser (stored XSS)' : '');
+});
+
+test('Security', 'PIN and recovery answer are not stored in readable form on the phone', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000010', pin: '4321' });
+  const f = await A.page.evaluate(() => JSON.parse(localStorage.getItem('alaga_db_v1')).farmers[0]);
+  rec('Security', 'PIN and recovery answer are not stored in readable form on the phone', !(f.pin === '4321'),
+    `localStorage alaga_db_v1 → farmers[0].pin = "${f.pin}", a = "${f.a}"`);
+});
+
+test('Security', 'Editing sessionStorage cannot open another farmer\'s records', async (E) => {
+  const A = await E.open('A');
+  await signup(A.page, { mobile: '09170000011', pin: '1111', farm: 'Farm One' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'SECRET-SOW' }, () => saveSow(null));
+  const f1 = await A.page.evaluate(() => S.farmerId);
+  await A.page.evaluate(() => doLogout());
+  await signup(A.page, { mobile: '09170000012', pin: '2222', farm: 'Farm Two' });   // 2nd farmer on the same phone
+  await A.page.evaluate((id) => sessionStorage.setItem('alaga_session_v1', JSON.stringify({ role: 'farmer', farmerId: id })), f1);
+  await A.page.reload(); await sleep(1200);
+  const seen = await A.page.evaluate(() => (document.getElementById('appView').classList.contains('hide') ? [] : mine(DB.sows).map((s) => s.tag)));
+  rec('Security', 'Editing sessionStorage cannot open another farmer\'s records', !seen.includes('SECRET-SOW'),
+    seen.length ? `second farmer sees first farmer's sows without a PIN: ${seen}` : '');
+});
+
+test('Security', 'Log out removes the other farmer\'s data from a shared phone', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000013', pin: '1111' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null));
+  await waitSync(A.page, 3000);
+  await A.page.evaluate(() => doLogout());
+  const n = await A.page.evaluate(() => JSON.parse(localStorage.getItem('alaga_db_v1')).farmers.length);
+  rec('Security', 'Log out removes the other farmer\'s data from a shared phone', n === 0, `${n} farmer profile(s) incl. PIN left in localStorage after log out`);
+});
+
+/* ======================== DATA ACCURACY ======================== */
+test('Data accuracy', 'Date math (month ends, leap year, 114-day gestation)', async (E) => {
+  const A = await E.open('A');
+  const r = await A.page.evaluate(() => [addDays('2024-02-28', 1), addDays('2025-12-31', 1), addDays('2026-01-01', 114), daysBetween('2026-03-01', '2026-02-27'), addDays('2026-01-31', 30)]);
+  const want = ['2024-02-29', '2026-01-01', '2026-04-25', -2, '2026-03-02'];
+  rec('Data accuracy', 'Date math (month ends, leap year, 114-day gestation)', JSON.stringify(r) === JSON.stringify(want), JSON.stringify(r));
+});
+
+test('Data accuracy', 'Sow/piglet/fattener schedules land on the right days', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000020', pin: '1234' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null));
+  await A.page.evaluate(() => { openBreedForm(); document.getElementById('brSvc').value = '2026-01-01'; saveBreeding(null); });
+  const sow = await A.page.evaluate(() => myTasks().filter((t) => t.ref === 'sow').map((t) => [t.cat, daysBetween('2026-01-01', t.due)]));
+  const want = [['heat', 18], ['heat', 39], ['preg', 42], ['prep', 100], ['move', 107], ['watch', 112], ['farrow', 114]];
+  rec('Data accuracy', 'Sow schedule offsets from service date', JSON.stringify(sow) === JSON.stringify(want), JSON.stringify(sow));
+  await A.page.evaluate(() => { openLitterForm(); document.getElementById('liDate').value = '2026-04-25'; document.getElementById('liAlive').value = '11'; saveLitter(null); });
+  const pig = await A.page.evaluate(() => myTasks().filter((t) => t.ref === 'litter').map((t) => daysBetween('2026-04-25', t.due)));
+  rec('Data accuracy', 'Piglet schedule (iron d2, creep d4, castrate d7, wean d28 …)', JSON.stringify(pig) === '[0,2,4,7,14,28,31,45,60]', JSON.stringify(pig));
+  const par = await A.page.evaluate(() => mine(DB.sows)[0].parity);
+  rec('Data accuracy', 'Recording a farrowing raises parity by one', par === 1, 'parity=' + par);
+  await A.page.evaluate(() => { delLitter(mine(DB.litters)[0].id); _runConfirm(null); });
+  const par2 = await A.page.evaluate(() => mine(DB.sows)[0].parity);
+  rec('Data accuracy', 'Deleting a mistaken farrowing record lowers parity again', par2 === 0, `parity stays ${par2} after the litter is deleted`);
+});
+
+test('Data accuracy', 'Dashboard "Buntis" counts only confirmed or likely pregnancies', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000021', pin: '1234' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null));
+  await A.page.evaluate(() => { openBreedForm(); document.getElementById('brSvc').value = todayStr(); saveBreeding(null); showTab('dash'); });
+  const n = await A.page.evaluate(() => +document.querySelectorAll('#tab-dash .stat .n')[1].textContent);
+  rec('Data accuracy', 'Dashboard "Buntis" counts only confirmed or likely pregnancies', n === 0,
+    `sow served TODAY is already counted as pregnant (Buntis = ${n})`);
+});
+
+test('Data accuracy', 'Overdue pregnant sow shows a sensible day counter', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000022', pin: '1234' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null));
+  await A.page.evaluate(() => { openBreedForm(); document.getElementById('brSvc').value = addDays(todayStr(), -117); saveBreeding(null);
+    var b = mine(DB.breedings)[0]; setPregResult(b.id, 'pregnant'); });
+  const t = await A.page.evaluate(() => sowState(mine(DB.sows)[0]).t);
+  rec('Data accuracy', 'Overdue pregnant sow shows a sensible day counter', !/D--/.test(t), `badge text "${t}"`);
+});
+
+test('Data accuracy', 'Batch economics: ADG, FCR, break-even, profit', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000023', pin: '1234' });
+  const r = await A.page.evaluate(() => {
+    var start = addDays(todayStr(), -100);
+    var B = {id:'B1', farmerId:S.farmerId, active:true, name:'T', start:start, head:10, headStart:10, startKg:20, adg:650,
+      curKg:85, curKgDate:todayStr(), feedKg:2000, pigletPrice:4000,
+      exp:[{id:'x1', date:start, type:'feed', amt:60000, kg:2000}], sales:[]};
+    DB.batches.push(B);
+    var E1 = batchEcon(B, {mkt:0, feed:35, target:85});
+    // then sell the whole batch: 10 head, 850 kg @ ₱200
+    B.sales = [{id:'v1', date:todayStr(), head:10, kg:850, price:200}]; B.head = 0;
+    var E2 = batchEcon(B, {mkt:0, feed:35, target:85});
+    return {adg:E1.adg, fcr:E1.fcr, be2:E2.be, profit2:E2.profit, cost2:E2.projCost};
+  });
+  const ok = Math.round(r.adg) === 650 && Math.abs(r.fcr - 2000 / 650) < 1e-9 && Math.abs(r.cost2 - 100000) < 1e-6
+    && Math.abs(r.be2 - 100000 / 850) < 1e-9 && Math.abs(r.profit2 - 70000) < 1e-6;
+  rec('Data accuracy', 'Batch economics: ADG, FCR, break-even, profit', ok,
+    `ADG ${r.adg.toFixed(1)} (650), FCR ${r.fcr.toFixed(3)} (3.077), cost ₱${r.cost2} (100000), BE ₱${r.be2.toFixed(2)} (117.65), profit ₱${r.profit2} (70000)`);
+});
+
+test('Data accuracy', 'Feed ration for light weanlings (7 kg)', async (E) => {
+  const A = await E.open('A');
+  const r = await A.page.evaluate(() => [rationFor(7), rationFor(12), rationFor(18), rationFor(60)]);
+  rec('Data accuracy', 'Feed ration for light weanlings (7 kg)', r[0] < 0.6,
+    `kg/head/day at 7/12/18/60 kg = ${r.join(' / ')} — a 7 kg weanling is given the 18 kg ration`);
+});
+
+test('Data accuracy', 'Herd PSY from weaned litters', async (E) => {
+  const A = await E.open('A');
+  const r = await A.page.evaluate(() => {
+    var s = [{id:'s1'}], L = [{sowId:'s1', farrowDate:'2026-01-01', weanDate:'2026-01-29', alive:11, still:1, mummy:0, weanCount:10}];
+    return herdStats(s, L, []);
+  });
+  const want = 10 * 365 / (114 + 28 + 7);
+  rec('Data accuracy', 'Herd PSY from weaned litters', Math.abs(r.psy - want) < 1e-9, `PSY ${r.psy.toFixed(2)} (expected ${want.toFixed(2)}), pre-wean loss ${r.pwm.toFixed(1)}%`);
+});
+
+/* ======================== PERFORMANCE / UI ======================== */
+test('Front end', 'Admin with 80 farms: tab switch stays under 300 ms', async (E) => {
+  const A = await E.open('PERF', { viewport: { width: 1200, height: 900 } });
+  const ms = await A.page.evaluate(() => {
+    DB = blankDB(); DB.admin = {name:'Admin'};
+    for (var f = 0; f < 80; f++) {
+      var fid = 'f' + f; DB.farmers.push({id:fid, name:'F'+f, farm:'Farm '+f, mobile:'0917'+(1000000+f), active:true, created:'2026-01-01'});
+      for (var s = 0; s < 8; s++) {
+        var sid = fid + 's' + s; DB.sows.push({id:sid, farmerId:fid, tag:'S'+s, active:true, parity:2});
+        DB.breedings.push({id:sid+'b', farmerId:fid, sowId:sid, serviceDate:addDays(todayStr(), -s*12), active:true, result:''});
+        DB.litters.push({id:sid+'L', farmerId:fid, sowId:sid, farrowDate:addDays(todayStr(), -s*9), alive:10, active:true});
+      }
+      DB.batches.push({id:fid+'B', farmerId:fid, name:'B', start:addDays(todayStr(), -30), head:20, startKg:20, adg:650, active:true});
+    }
+    setSession({role:'admin'}); enterApp();
+    var t0 = performance.now(); showTab('dash'); refresh(); return performance.now() - t0;
+  });
+  const n = await A.page.evaluate(() => DB.tasks.length);
+  rec('Front end', 'Admin with 80 farms: tab switch stays under 300 ms', ms < 300, `${Math.round(ms)} ms per refresh with ${n} tasks (O(n²) task lookup + full localStorage write each render)`);
+});
+
+test('Front end', 'Typing in the Pagsusuri calculator survives a sync from another phone', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000030', pin: '1234' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null)); await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000030', '1234'); await waitSync(B.page);
+  await A.page.evaluate(() => showTab('analysis'));
+  await A.page.fill('#caHead', '37');
+  await B.page.evaluate(() => { var s = mine(DB.sows)[0]; openSowForm(s.id); document.getElementById('swNotes').value = 'x'; saveSow(s.id); });
+  await sleep(4000);
+  const v = await A.page.$eval('#caHead', (e) => e.value);
+  rec('Front end', 'Typing in the Pagsusuri calculator survives a sync from another phone', v === '37', `field reset to "${v}" when the other phone saved`);
+});
+
+test('Front end', 'Installable / opens offline (manifest + service worker)', async (E) => {
+  const A = await E.open('SW', { sw: true });
+  await A.page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.ready.then(() => true), null, { timeout: 15000 });
+  await A.page.reload(); await sleep(1500);
+  const r = await A.page.evaluate(() => ({ manifest: !!document.querySelector('link[rel=manifest]'), sw: !!navigator.serviceWorker.controller }));
+  await A.ctx.setOffline(true);
+  let offlineOk = false;
+  try { await A.page.reload({ timeout: 10000 }); offlineOk = await A.page.$eval('#loginView', (e) => !!e); } catch (e) {}
+  await A.ctx.setOffline(false);
+  rec('Front end', 'Installable / opens offline (manifest + service worker)', r.manifest && r.sw && offlineOk,
+    `manifest: ${r.manifest}, service worker active: ${r.sw}, opens with no network: ${offlineOk}`);
+});
+
+test('Front end', 'No horizontal overflow on a 360 px phone (all tabs)', async (E) => {
+  const A = await E.open('A', { viewport: { width: 360, height: 760 } }); await signup(A.page, { mobile: '09170000031', pin: '1234' });
+  await farmWithSow(A.page);
+  const bad = [];
+  for (const t of ['dash', 'sows', 'litters', 'fatteners', 'health', 'analysis', 'guide', 'reports']) {
+    await A.page.evaluate((t) => showTab(t), t);
+    const w = await A.page.evaluate(() => document.documentElement.scrollWidth);
+    if (w > 360) bad.push(`${t}:${w}px`);
+  }
+  rec('Front end', 'No horizontal overflow on a 360 px phone (all tabs)', !bad.length, bad.join(', '));
+});
+
+(async () => {
+  for (const t of T) {
+    if (only && !t.name.toLowerCase().includes(only.toLowerCase()) && !t.area.toLowerCase().includes(only.toLowerCase())) continue;
+    const E = await setup();
+    try { await t.fn(E); } catch (e) { rec(t.area, t.name, false, 'ERROR ' + (e.message || e).split('\n')[0]); }
+    finally { await E.close(); }
+  }
+  
+  const f = R.filter((r) => r.pass === false).length, p = R.filter((r) => r.pass === true).length;
+  console.log(`\n${p} passed, ${f} failed`);
+})();
