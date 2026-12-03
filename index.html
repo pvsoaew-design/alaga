@@ -1040,7 +1040,7 @@ var DISEASES = [
   {id:'pneumonia', n:'Enzootic Pneumonia (Mycoplasma)', tl:'Pulmonya', sev:'serious', ty:'bacteria', ag:['walay','palaki'],
    s:['Tuyong ubo, lalo kapag ginagalaw','Mabilis at mahirap na paghinga','Lagnat at ayaw kumain','Mabagal lumaki'],
    c:'Mycoplasma at iba pang bacteria. Lumalala sa siksik, mabaho (ammonia), at maalikabok na kulungan.',
-   ph:'Isa sa pinakakaraniwang sakit sa palakihin; pinababagal ang paglaki at pinatataas ang FCR.',
+   ph:'Isa sa pinakakaraniwang sakit sa palakihin; pinababagal ang paglaki at nasasayang ang pakain.',
    p:['Maayos na bentilasyon','Alisin ang dumi araw-araw','Huwag siksikan','Huwag paghaluin ang iba-ibang pinagkunan'],
    src:['itcph']},
 
@@ -1061,7 +1061,7 @@ var DISEASES = [
   {id:'dysentery', n:'Swine Dysentery at Ileitis', tl:'Pagtatae na may uhog at dugo', sev:'common', ty:'bacteria', ag:['palaki'],
    s:['May uhog at dugo ang tae','Maitim o parang alkitran ang tae (ileitis)','Pumapayat, mabagal lumaki','Maputla'],
    c:'Brachyspira at Lawsonia. Dala ng tae, daga, at bagong baboy.',
-   ph:'Pinabababa ang ADG at pinatataas ang FCR ng palakihin.',
+   ph:'Bumabagal ang paglaki ng palakihin at nasasayang ang pakain.',
    p:['Kontrol sa daga','Alisin ang tae araw-araw','Quarantine ang bagong bili'],
    src:['itcph']},
 
@@ -2398,7 +2398,7 @@ function syncAutoTasks(){
     var mk = 'bm:'+B.id; live[mk] = 1;
     putTask({farmerId:B.farmerId, ref:'batch', refId:B.id, autoKey:mk, cat:'market',
       title:B.name+' — inaasahang market day (mga '+MARKET_WEIGHT+' kg)',
-      note:'Tantiya batay sa '+adg+' g/araw. Timbangin bago ibenta at kuwentahin ang ADG at FCR sa tab na Palakihin.',
+      note:'Tantiya lang. Timbangin bago ibenta at itala ang timbang sa tab na Palakihin.',
       due:addDays(baseDate, mkDays), auto:true});
   });
 
@@ -2617,7 +2617,7 @@ function renderDash(){
       qa('Bagong batch','Palakihing baboy — pakain at bitamina','openBatchForm()')+
       qa('Suriin ang sintomas','May sakit? Piliin ang nakikitang palatandaan','openSymptomCheck()')+
       qa('Itala ang sakit','Sintomas, gamot, at withdrawal','openHealthForm()')+
-      qa('Pagsusuri','Break-even, ADG, FCR, at PSY','showTab(\'analysis\')')+
+      qa('Pagsusuri','Kita, gastos, at presyong walang lugi','showTab(\'analysis\')')+
       qa('Gabay sa sakit','Karaniwang sakit at lunas','showTab(\'guide\')')+
     '</div></div>';
   }
@@ -3192,7 +3192,7 @@ function batchCard(B){
   if(B.curKgDate){
     h += '<div class="tiny muted mt">Huling aktwal na timbang: <span class="mono">'+num(B.curKg).toFixed(1)+' kg</span> noong '+fmtDate(B.curKgDate)+'. Tantiya lang ang iba.</div>';
   } else {
-    h += '<div class="tiny muted mt">Tantiya batay sa '+adg+' g/araw. Timbangin at i-update para mas tumpak.</div>';
+    h += '<div class="tiny muted mt">Tantiya lang ang timbang. Timbangin at i-update para mas tumpak.</div>';
   }
 
   if(next){
@@ -3202,8 +3202,7 @@ function batchCard(B){
 
   var EC = batchEcon(B);
   if(EC.be && EC.hasCosts){
-    h += '<div class="note mt" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><strong style="display:inline">Break-even:</strong> <b class="mono">'+php(EC.be)+'</b>/kg · '+php(EC.beHead,0)+'/ulo</span>'+
-      (EC.fcr ? '<span class="mono">FCR '+EC.fcr.toFixed(2)+'</span>' : '')+'</div>';
+    h += '<div class="note mt"><strong style="display:inline">Presyong walang lugi:</strong> <b class="mono">'+php(EC.be)+'</b> kada kilo · '+php(EC.beHead,0)+' kada baboy</div>';
   }
 
   /* feed plan */
@@ -3226,7 +3225,7 @@ function batchCard(B){
   h += '<div class="row mt" style="border-top:1px solid var(--line2);padding-top:10px">'+
     '<button class="btn sm tag" onclick="openWeighForm(\''+B.id+'\')">Itala ang timbang</button>'+
     '<button class="btn sm sec" onclick="openEcon(\''+B.id+'\')">Gastos at benta</button>'+
-    '<button class="btn sm sec" onclick="openFCR(\''+B.id+'\')">Pagsusuri</button>'+
+    '<button class="btn sm sec" onclick="openFCR(\''+B.id+'\')">Kuwenta</button>'+
     '<button class="btn xs ghost" onclick="openBatchForm(\''+B.id+'\')">I-edit</button>'+
     '<button class="btn xs ghost" style="color:var(--red)" onclick="delBatch(\''+B.id+'\')">Burahin</button>'+
   '</div>';
@@ -3247,17 +3246,12 @@ function openBatchForm(id){
       '<div class="field"><label for="baHead">Bilang ng ulo</label>'+
         '<input id="baHead" type="number" min="1" max="500" value="'+esc(B?B.head:'')+'"></div>'+
     '</div>'+
-    '<div class="f2">'+
-      '<div class="field"><label for="baKg">Timbang sa umpisa (kg kada ulo)</label>'+
-        '<input id="baKg" type="number" step="0.1" min="1" max="120" value="'+esc(B?B.startKg:'18')+'">'+
-        '<div class="hint">18–23 kg ang magandang biik sa 60 araw.</div></div>'+
-      '<div class="field"><label for="baAdg">Target ADG (gramo/araw)</label>'+
-        '<input id="baAdg" type="number" min="200" max="1200" value="'+esc(B?B.adg:DEFAULT_ADG)+'">'+
-        '<div class="hint">Ang hybrid ay dapat mahigit 650 g/araw.</div></div>'+
-    '</div>'+
+    '<div class="field"><label for="baKg">Timbang sa umpisa (kg kada ulo)</label>'+
+      '<input id="baKg" type="number" step="0.1" min="1" max="120" value="'+esc(B?B.startKg:'18')+'">'+
+      '<div class="hint">Karaniwang timbang ng isang biik pagdating. 18–23 kg ang maganda sa 60 araw.</div></div>'+
     '<div class="field"><label for="baPig">Presyo ng biik kada ulo (₱)</label>'+
-      '<input id="baPig" type="number" min="0" step="50" value="'+esc(B&&B.pigletPrice?B.pigletPrice:'')+'" placeholder="Opsyonal — para sa break-even">'+
-      '<div class="hint">Ang iba pang gastos ay itala sa "Gastos at benta".</div></div>'+
+      '<input id="baPig" type="number" min="0" step="50" value="'+esc(B&&B.pigletPrice?B.pigletPrice:'')+'" placeholder="Opsyonal">'+
+      '<div class="hint">Presyo ng isang biik. Ang iba pang gastos ay itala sa "+ Gastos".</div></div>'+
     '<div class="field"><label for="baNotes">Tala</label><textarea id="baNotes">'+esc(B?B.notes:'')+'</textarea></div>'+
     '<div class="err" id="baErr"></div>',
     '<button class="btn ghost" onclick="closeModal()">Kanselahin</button>'+
@@ -3273,7 +3267,7 @@ function saveBatch(id){
   if(!sid) return merr('baErr','Pumili muna ng babuyan sa itaas.');
   var B = id ? getBatch(id) : {id:uid('B'), farmerId:sid, active:true};
   B.name = n; B.start = st; B.head = num(mval('baHead'));
-  B.startKg = num(mval('baKg'),18); B.adg = num(mval('baAdg'), DEFAULT_ADG); B.notes = mval('baNotes');
+  B.startKg = num(mval('baKg'),18); B.adg = num(B.adg, DEFAULT_ADG) || DEFAULT_ADG; B.notes = mval('baNotes');
   if(mval('baPig') !== '' || B.pigletPrice) B.pigletPrice = num(mval('baPig'));
   var soldH = sum(B.sales || [], function(x){ return x.head; });
   if(!B.headStart || B.headStart < B.head + soldH) B.headStart = B.head + soldH;
@@ -3294,13 +3288,15 @@ function openWeighForm(id){
       '<div class="field"><label for="wgDate">Petsa ng pagtimbang</label>'+
         '<input id="wgDate" type="date" value="'+todayStr()+'"></div>'+
       '<div class="field"><label for="wgKg">Karaniwang timbang (kg)</label>'+
-        '<input id="wgKg" type="number" step="0.1" min="1" max="200" value=""></div>'+
+        '<input id="wgKg" type="number" step="0.1" min="1" max="200" value="" placeholder="Hal. 45">'+
+        '<div class="hint">Timbangin ang 3–5 baboy at kunin ang karaniwan</div></div>'+
     '</div>'+
     '<div class="field"><label for="wgFeed">Kabuuang pakain na naubos hanggang ngayon (kg)</label>'+
       '<input id="wgFeed" type="number" step="0.5" min="0" value="'+esc(B.feedKg||'')+'">'+
-      '<div class="hint">Opsyonal. Kailangan ito para makuha ang FCR.</div></div>'+
+      '<div class="hint">Opsyonal. Ilang kilo ng pakain ang naubos na ng buong batch.</div></div>'+
     '<div class="field"><label for="wgHead">Kasalukuyang bilang ng ulo</label>'+
-      '<input id="wgHead" type="number" min="0" max="500" value="'+esc(B.head)+'"></div>'+
+      '<input id="wgHead" type="number" min="0" max="500" value="'+esc(B.head)+'">'+
+      '<div class="hint">Ilang baboy ang nasa kulungan ngayon</div></div>'+
     '<div class="err" id="wgErr"></div>',
     '<button class="btn ghost" onclick="closeModal()">Kanselahin</button>'+
     '<button class="btn" onclick="saveWeigh(\''+id+'\')">I-save</button>');
@@ -3322,7 +3318,7 @@ function saveWeigh(id){
   if(mval('wgHead')!=='') B.head = num(mval('wgHead'));
   logH(B.farmerId,'Nagtimbang', B.name+' — '+kg+' kg');
   saveDB(); closeModal(); refresh();
-  toast('Naitala. Aktwal na ADG: '+num(B.adg)+' g/araw.','good',5000);
+  toast('Naitala ang timbang. Inayos ang mga petsa ng palit ng pakain at bentahan.','good',5000);
 }
 
 function delBatch(id){
@@ -3531,7 +3527,13 @@ function batchEcon(B, prefs){
   E.kgNow = estWeight(B);
   E.target = Math.max(prefs.target, 1);
   E.daysLeft = E.headNow > 0 ? Math.max(0, Math.ceil((E.target - E.kgNow)/E.adgUse*1000)) : 0;
-  E.feedLeft = E.headNow > 0 ? feedEatenEstimate(B, E.kgNow, E.daysLeft, E.headNow) : 0;
+  var feedNeed = E.headNow > 0 ? feedEatenEstimate(B, E.kgNow, E.daysLeft, E.headNow) : 0;
+  /* feed already bought but not yet eaten covers part of what is still needed (owners log one total per cycle) */
+  var eatenSoFar = (E.weighed && feedRec > 0)
+    ? feedRec + feedEatenEstimate(B, num(B.curKg), Math.max(0, daysBetween(wd, todayStr())), E.headNow)
+    : feedEatenEstimate(B, startKg, E.daysOn, E.headNow || E.headStart);
+  E.feedStock = (!E.finished && feedKgBought > 0) ? Math.max(0, feedKgBought - eatenSoFar) : 0;
+  E.feedLeft = Math.max(0, feedNeed - E.feedStock);
   E.feedLeftCost = E.feedLeft * E.feedPrice;
   var running = c.vet + c.labor + c.util + c.trans + c.other + c.share;
   E.runRate = E.daysOn > 0 ? running/E.daysOn : 0;
@@ -3639,33 +3641,24 @@ function costBar(E){
 /* ---------------- one batch, full detail ---------------- */
 function batchAnalysisHtml(E){
   var B = E.B, h = '';
-  h += '<div class="grid g4">'+
-    kpi(E.adg !== null ? Math.round(E.adg) : '—', 'ADG g/araw', judge(E.adg, TARGETS.adg, true),
-        E.adg !== null ? 'target ≥ '+TARGETS.adg : 'Timbangin para makuha')+
-    kpi(E.fcr ? E.fcr.toFixed(2) : '—', 'FCR', judge(E.fcr, TARGETS.fcr, false),
-        E.fcr ? (E.fcrLow ? 'Mukhang kulang ang naitalang pakain' : 'kg pakain kada kg bigat') : 'Itala ang pakaing naubos')+
-    kpi(E.mort.toFixed(1)+'%', 'Namatay / nawala', judge(E.mort, TARGETS.mortFat, false),
-        E.lost+' sa '+E.headStart+' ulo')+
-    kpi(E.be ? php(E.be) : '—', 'Break-even kada kg', null,
-        E.finished ? 'aktwal' : 'sa '+f1(E.sellKgEach)+' kg')+
+  h += '<div class="grid g3">'+
+    kpi(E.headNow+' / '+E.headStart, 'Baboy ngayon / sa umpisa', null, E.soldHead ? E.soldHead+' naibenta' : '')+
+    kpi(String(E.lost), 'Namatay o nawala', E.headStart ? E.mort <= TARGETS.mortFat : null, E.headStart ? E.mort.toFixed(1)+'% ng batch' : '')+
+    kpi(E.costToDate > 0 ? php(E.costToDate,0) : '—', 'Gastos hanggang ngayon', null, '')+
   '</div>';
 
-  /* break-even explanation */
   if(E.be){
     h += '<div class="note '+(E.hasPrice ? (E.profit >= 0 ? 'green' : 'red') : '')+' mt">'+
-      '<strong>'+(E.finished ? 'Aktwal na resulta' : 'Break-even price')+'</strong>'+
+      '<strong>'+(E.finished ? 'Resulta ng batch' : 'Presyong walang lugi')+'</strong>'+
       (E.finished
-        ? 'Gastos <b class="mono">'+php(E.projCost)+'</b> ÷ '+f1(E.soldKg)+' kg naibenta = <b class="mono">'+php(E.be)+'</b> kada kilo. '+
-          'Naibenta sa karaniwang <b class="mono">'+php(E.avgSale)+'</b>/kg.'
-        : 'Para hindi malugi, ibenta nang hindi bababa sa <b class="mono">'+php(E.be)+'</b> kada kilo (live weight), '+
-          'o <b class="mono">'+php(E.beHead,0)+'</b> kada ulo sa '+f1(E.sellKgEach)+' kg.')+
+        ? 'Gastos <b class="mono">'+php(E.projCost,0)+'</b> para sa '+f1(E.soldKg)+' kg na naibenta = <b class="mono">'+php(E.be)+'</b> kada kilo. '+
+          'Naibenta sa <b class="mono">'+php(E.avgSale)+'</b> kada kilo.'
+        : 'Ibenta nang hindi bababa sa <b class="mono">'+php(E.be)+'</b> kada kilo (buhay), '+
+          'o <b class="mono">'+php(E.beHead,0)+'</b> kada baboy sa '+f1(E.sellKgEach)+' kg.')+
       (E.hasPrice
         ? '<br>'+(E.profit >= 0 ? 'Kita' : 'Lugi')+': <b class="mono">'+php(E.profit,0)+'</b>'+
-          (E.margin !== null ? ' · margin '+E.margin.toFixed(1)+'%' : '')+
-          (E.roi !== null ? ' · ROI '+E.roi.toFixed(1)+'%' : '')+
-          (!E.finished ? ' <span class="muted">(sa '+php(E.mkt)+'/kg)</span>' : '')
-        : '<br><span class="muted">Ilagay ang presyo sa merkado sa itaas para makita ang tantiyang kita.</span>')+
-      (!E.finished ? '<br><span class="tiny muted">Para sa 10% na kita: '+php(E.be*1.1)+'/kg · 20%: '+php(E.be*1.2)+'/kg</span>' : '')+
+          (!E.finished ? ' <span class="muted">(kung ibebenta sa '+php(E.mkt)+' kada kilo)</span>' : '')
+        : '<br><span class="muted">Ilagay ang presyo sa merkado sa itaas para makita ang kita.</span>')+
     '</div>';
   }
 
@@ -3678,18 +3671,17 @@ function batchAnalysisHtml(E){
       (E.feedCostEst ? '<tr><td class="tiny muted" colspan="2">Ang pakain ay tinantiya: '+f1(E.feedUsed)+' kg × '+php(E.feedPrice)+
         ' ('+(E.feedSrc==='tantiya'?'ayon sa talahanayan ng ITCPH':'naitalang naubos')+'). Itala ang biniling pakain para tumpak.</td></tr>' : '')+
       (!E.finished && E.headNow > 0
-        ? '<tr><td>Pakain pa hanggang '+f1(E.target)+' kg <span class="tiny muted">('+E.daysLeft+' araw, '+f1(E.feedLeft)+' kg · '+
-            (E.feedLeft/50).toFixed(1)+' sako)</span></td><td class="num">'+php(E.feedLeftCost)+'</td></tr>'+
+        ? '<tr><td>Pakain pang bibilhin hanggang '+f1(E.target)+' kg <span class="tiny muted">('+E.daysLeft+' araw, '+f1(E.feedLeft)+' kg · '+
+            (E.feedLeft/50).toFixed(1)+' sako'+(E.feedStock > 0 ? '; may natitira pang mga '+f1(E.feedStock)+' kg sa nabili' : '')+')</span></td><td class="num">'+php(E.feedLeftCost)+'</td></tr>'+
           (E.otherLeft > 0 ? '<tr><td>Iba pang gastos hanggang benta <span class="tiny muted">('+php(E.runRate)+'/araw)</span></td><td class="num">'+php(E.otherLeft)+'</td></tr>' : '')+
           '<tr><td><b>Kabuuang gastos sa benta</b></td><td class="num"><b>'+php(E.projCost)+'</b></td></tr>'
         : '')+
       '<tr><td>Gastos kada ulo <span class="tiny muted">(hanggang benta)</span></td><td class="num">'+(E.beHead ? php(E.beHead) : '—')+'</td></tr>'+
-      (E.feedCostPerKgGain ? '<tr><td>Halaga ng pakain kada kilong ibinigat <span class="tiny muted">(FCR × presyo)</span></td><td class="num">'+php(E.feedCostPerKgGain)+'</td></tr>' : '')+
       (E.lost ? '<tr><td>Nawalang puhunan sa '+E.lost+' namatay <span class="tiny muted">(kasama na sa gastos)</span></td><td class="num" style="color:var(--red)">'+php(E.deadLoss,0)+'</td></tr>' : '')+
       (E.soldHead ? '<tr><td>Naibenta</td><td class="num">'+E.soldHead+' ulo · '+f1(E.soldKg)+' kg · '+php(E.revenueSold,0)+'</td></tr>' : '')+
     '</tbody></table></div>';
   } else {
-    h += '<div class="empty"><strong>Wala pang gastos na naitala</strong>Itala ang presyo ng biik at ang mga gastos para makuha ang break-even.</div>';
+    h += '<div class="empty"><strong>Wala pang gastos na naitala</strong>Itala ang presyo ng biik at ang mga gastos sa "+ Gastos".</div>';
   }
   if(!E.hasCosts && E.costToDate > 0){
     h += '<div class="tiny muted mt">Pakain lang ang nasa kuwenta (tinantiya). Idagdag ang presyo ng biik at iba pang gastos.</div>';
@@ -3871,13 +3863,13 @@ var LX_UNITS = {sow:'Inahin at biik', fat:'Palakihin', all:'Buong babuyan'};
 /* every cost line in the statements, in the workbook's order */
 var FS_COST = [
   {k:'piglet', t:'Biik (binili o sariling anak)'},
-  {k:'amort',  t:'Amortization ng inahin/barako'},
+  {k:'amort',  t:'Hati sa halaga ng inahin at barako'},
   {k:'feed',   t:'Pakain'},
   {k:'vet',    t:'Biologics (bakuna, gamot, bitamina)'},
   {k:'elec',   t:'Kuryente'},
   {k:'water',  t:'Tubig'},
   {k:'util',   t:'Kuryente at tubig'},
-  {k:'depr',   t:'Depreciation ng kulungan at gamit'},
+  {k:'depr',   t:'Hati sa halaga ng kulungan at gamit'},
   {k:'labor',  t:'Sahod / trabaho'},
   {k:'trans',  t:'Transportasyon'},
   {k:'ess',    t:'Iba pang kailangan'},
@@ -4132,6 +4124,8 @@ function sowMetrics(R, Hs, fid, P){
   M.weaned = sum(weaned, function(L){ return L.weanCount; });
   M.piglets = M.weaned || Math.round(M.bornAlive * (1 - (Hs.pwm !== null ? Hs.pwm : 10)/100));
   M.pigletsEst = !M.weaned && M.piglets > 0;
+  M.pigletsSold = false;
+  if(!M.piglets && R.pigSold > 0){ M.piglets = R.pigSold; M.pigletsEst = false; M.pigletsSold = true; }
   M.cost = R.sow.tc;
   M.perPiglet = M.piglets > 0 && M.cost > 0 ? M.cost / M.piglets : null;
   M.srp = M.perPiglet ? M.perPiglet * (1 + P.roi/100) : null;
@@ -4241,12 +4235,12 @@ function openLedgerForm(kind, preset){
         '<div class="field"><label for="lxEach">Presyo kada ulo (₱)</label><input id="lxEach" type="number" min="0" step="1" inputmode="decimal" oninput="lxCalc()"></div>'+
       '</div>'+
       '<div class="field"><label for="lxAmt">Kabuuang halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01" inputmode="decimal"></div>'+
-      '<div class="hint" style="margin-top:-8px;margin-bottom:12px">Ang benta ng palakihin ay itala sa "Gastos at benta" ng batch para pumasok sa ADG at break-even.</div>'+
+      '<div class="hint" style="margin-top:-8px;margin-bottom:12px">Ang benta ng palakihing baboy ay itala sa "Gastos at benta" ng batch.</div>'+
       '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200" placeholder="Hal. Mang Ben, 10 biik"></div>';
   } else {
     title = 'Puhunan: kulungan, gamit, inahin';
     body =
-      '<p class="small muted">Ang halaga ay hinahati sa bilang ng taon na gagamitin (depreciation). '+
+      '<p class="small muted">Ang halaga ay hinahati sa bilang ng taon na gagamitin. '+
         'Hal. kulungan ₱25,000 sa 3 taon = ₱8,333 kada taon. '+
         '<b>Ang kulungan at gamit ay gastos ng buong babuyan.</b> Ang biniling inahin o barako ay gastos ng inahin.</p>'+
       '<div class="f2">'+
@@ -4276,15 +4270,58 @@ function lxIncToggle(){
 }
 
 /* keep what was typed when the owner switches "where" or "what" */
-function lxKeep(){
+function lxKeep(all){
   var o = {};
-  ['lxDate','lxMonth','lxBags','lxKgBag','lxTotal','lxAmt','lxHead','lxEach','lxNote','lxBid'].forEach(function(id){
-    var e = document.getElementById(id); if(e) o[id] = e.value;
+  var ids = all ? Array.prototype.map.call(document.querySelectorAll('#lxForm input, #lxForm select'), function(e){ return e.id; })
+                : ['lxDate','lxBid'];       // amounts are never carried to another kind of cost
+  ids.forEach(function(id){
+    var e = id && document.getElementById(id); if(e) o[id] = e.value;
   });
   return o;
 }
 function lxSetWhere(w){ var k = lxKeep(); LXF.w = w; LXF.cat = LX_WHERE_CATS[w][0]; lxRender(k); }
 function lxSetCat(c){ var k = lxKeep(); LXF.cat = c; lxRender(k); }
+
+/* monthly costs: one box per item on one screen */
+var LX_MHINT = {labor:'Kabuuang sahod na ibinayad sa buwang ito', elec:'Halaga sa bill ng kuryente',
+  water:'Halaga sa bill ng tubig', trans:'Pamasahe, gasolina o arkila ng sasakyan',
+  vet:'Bakuna, gamot at bitamina na binili sa buwang ito', ess:'Disinfectant, sabon at iba pang gamit'};
+function lxMonthDone(fid, ym){
+  var o = {};
+  ledgerAll(fid).forEach(function(e){
+    if(e.k === 'exp' && e.mo && String(e.date).slice(0,7) === ym) o[e.cat] = (o[e.cat] || 0) + num(e.amt);
+  });
+  return o;
+}
+function lxRenderMonth(box, h, keep, v){
+  var ym = /^\d{4}-\d{2}$/.test(keep.lxMonth || '') ? keep.lxMonth : curYM();
+  var done = lxMonthDone(scopeId(), ym);
+  h += '<div class="lx-sect">'+
+    '<div class="field"><label for="lxMonth">2. Anong buwan?</label><input id="lxMonth" type="month" max="'+curYM()+'" value="'+esc(ym)+'" onchange="lxRender(lxKeep(true))">'+
+      '<div class="hint">Piliin ang buwan ng bill. Gastos ito ng buong babuyan.</div></div>'+
+    '<label>3. Ilagay ang halaga ng bawat isa</label>'+
+    '<div class="hint" style="margin:-2px 0 12px">Bawat kahon ay hiwalay na gastos. Iwanang blangko ang wala.</div>'+
+    LX_WHERE_CATS.month.map(function(k){
+      return '<div class="field lx-mrow"><label for="lxM_'+k+'">'+esc(lxCatLabel(k))+' (₱)</label>'+
+        '<input id="lxM_'+k+'" type="number" min="0" step="1" inputmode="decimal" value="'+v('lxM_'+k)+'" placeholder="0" oninput="lxMonthSum()">'+
+        '<div class="hint">'+esc(LX_MHINT[k] || '')+
+          (done[k] ? ' · <b class="lx-done">Naitala na sa buwang ito: '+php(done[k])+'</b>' : '')+'</div></div>';
+    }).join('')+
+    '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang halaga sa mga kahon sa itaas.</div>'+
+    '<div class="field"><label for="lxNote">Tala (opsyonal)</label><input id="lxNote" type="text" maxlength="200" value="'+v('lxNote')+'" placeholder="Hal. bayad para sa Disyembre">'+
+      '<div class="hint">Maikling paalala para sa sarili; pwedeng iwanang blangko</div></div>'+
+  '</div><div class="err" id="lxErr"></div>';
+  box.innerHTML = h;
+  var first = LXF.cat && document.getElementById('lxM_'+LXF.cat);
+  if(first && LXF.cat !== LX_WHERE_CATS.month[0]) first.focus();
+  lxMonthSum();
+}
+function lxMonthSum(){
+  var o = document.getElementById('lxOut'); if(!o) return;
+  var n = 0, t = 0;
+  LX_WHERE_CATS.month.forEach(function(k){ var a = num(mval('lxM_'+k)); if(a > 0){ n++; t += a; } });
+  o.innerHTML = n ? '<strong>'+php(t)+'</strong>'+n+' gastos ang maitatala para sa buwang ito' : 'Ilagay ang halaga sa mga kahon sa itaas.';
+}
 function lxChips(list, cur, fn){
   return '<div class="chips lx-chips" role="group">'+list.map(function(x){
     return '<button type="button" class="chip" aria-pressed="'+(x.k === cur)+'" onclick="'+fn+'(\''+x.k+'\')">'+esc(x.t)+'</button>';
@@ -4301,6 +4338,7 @@ function lxRender(keep){
       return '<button type="button" class="lx-w" aria-pressed="'+(x.k === w)+'" onclick="lxSetWhere(\''+x.k+'\')">'+
         '<b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></button>';
     }).join('')+'</div>';
+  if(w === 'month') return lxRenderMonth(box, h, keep, v);
 
   h += '<label class="mt2">2. Anong gastos?</label>'+
     lxChips(LX_WHERE_CATS[w].map(function(k){ return {k:k, t:lxCatLabel(k)}; }), c, 'lxSetCat');
@@ -4320,9 +4358,6 @@ function lxRender(keep){
       '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'">'+
         '<div class="hint">'+(c === 'feed' ? 'Petsa ng huling bili' : c === 'dead' ? 'Araw na namatay' : 'Araw na binayaran')+'</div></div>'+
     '</div>';
-  } else if(w === 'month'){
-    h += '<div class="field"><label for="lxMonth">Buwan</label><input id="lxMonth" type="month" max="'+curYM()+'" value="'+v('lxMonth', curYM())+'">'+
-      '<div class="hint">Piliin ang buwan ng bill. Gastos ito ng buong babuyan; hinahati sa inahin at palakihin ayon sa pakain.</div></div>';
   } else {
     h += '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'">'+
       '<div class="hint">'+(c === 'feed' ? 'Petsa ng huling bili' : 'Araw na binayaran')+'</div></div>';
@@ -4342,8 +4377,7 @@ function lxRender(keep){
         '<div class="field"><label for="lxTotal">Kabuuang bayad (₱)</label><input id="lxTotal" type="number" min="0" step="1" inputmode="decimal" value="'+v('lxTotal')+'" oninput="lxCalc()" placeholder="Hal. 54000">'+
           '<div class="hint">Lahat ng ibinayad sa pakain; tingnan ang resibo</div></div>'+
       '</div>'+
-      '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang bilang ng sako at ang kabuuang bayad.</div>'+
-      (w === 'fat' ? '<div class="hint" style="margin:-6px 0 12px">Ginagamit ito sa FCR ng batch (ilang kg pakain kada kg na timbang).</div>' : '');
+      '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang bilang ng sako at ang kabuuang bayad.</div>';
   } else if(c === 'piglet'){
     h += '<div class="f2">'+
         '<div class="field"><label for="lxHead">Ilang biik</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxHead')+'" oninput="lxCalc()" placeholder="Hal. 10"><div class="hint">Bilang ng biik na binili</div></div>'+
@@ -4404,6 +4438,24 @@ function saveLedger(kind){
   var e = {id:uid('lx'), k:kind, date:'', cat:'', unit:'all', bid:'', feed:'', bags:0, kgBag:0, kg:0, head:0,
            amt:0, value:0, salvage:0, years:0, name:'', note:mval('lxNote'), by:S && S.role === 'admin' ? 'admin' : '', mo:0};
   var label = '', B = null;
+  if(kind === 'exp' && LXF.w === 'month'){
+    var ym = mval('lxMonth');
+    if(!/^\d{4}-\d{2}$/.test(ym)) return merr('lxErr','Piliin ang buwan.');
+    if(ym > curYM()) return merr('lxErr','Hindi pwedeng buwan sa hinaharap.');
+    var items = [];
+    LX_WHERE_CATS.month.forEach(function(k){ var a = Math.round(num(mval('lxM_'+k))*100)/100; if(a > 0) items.push([k, a]); });
+    if(!items.length) return merr('lxErr','Ilagay ang halaga ng kahit isang gastos.');
+    var tot = 0;
+    items.forEach(function(it){
+      var m = {}; for(var key in e) m[key] = e[key];
+      m.id = uid('lx'); m.cat = it[0]; m.amt = it[1]; m.date = minD(monthEnd(ym), todayStr()); m.mo = 1; m.unit = 'all';
+      ledgerPut(sid, m); tot += it[1];
+    });
+    var what = items.map(function(it){ return lxCatLabel(it[0]); }).join(', ');
+    logH(sid, 'Nagtala ng gastos', 'Buwanan '+ymLabel(ym)+': '+what+' — '+php(tot));
+    saveDB(); closeModal(); refresh();
+    return toast('Naitala para sa '+ymLabel(ym)+': '+what+' ('+php(tot)+')', 'good', 5000);
+  }
   if(kind === 'exp'){
     var w = LXF.w, cat = LXF.cat;
     e.cat = cat;
@@ -4513,52 +4565,6 @@ function vizTip(evt, html){
 }
 function vizTipFor(el, evt){ vizTip(evt, decodeURIComponent(el.getAttribute('data-tip') || '')); }
 
-/* production flow: how many animals moved through each stage in the period */
-function flowHtml(R, fid){
-  function f(arr){ return arr.filter(function(r){ return r.active !== false && (!fid || r.farmerId === fid); }); }
-  function inP(d){ return d && d >= R.from && d <= R.to; }
-  var sows = f(DB.sows), brs = f(DB.breedings), lits = f(DB.litters), bats = f(DB.batches);
-  var svc = brs.filter(function(b){ return inP(b.serviceDate); });
-  var svcFail = svc.filter(function(b){ return b.result === 'not-pregnant' || b.result === 'aborted'; }).length;
-  var far = lits.filter(function(L){ return inP(L.farrowDate); });
-  var born = sum(far, function(L){ return L.alive; }), dead = sum(far, function(L){ return num(L.still) + num(L.mummy); });
-  var wl = lits.filter(function(L){ return L.weanDate && inP(L.weanDate); });
-  var wean = sum(wl, function(L){ return L.weanCount; });
-  var preLoss = Math.max(0, sum(wl, function(L){ return L.alive; }) - wean);
-  var inB = bats.filter(function(B){ return inP(B.start); });
-  var into = sum(inB, function(B){ return batchHeads(B); });
-  var own = sum(inB.filter(function(B){ return B.src === 'own'; }), function(B){ return batchHeads(B); });
-  var fatLoss = sum(bats.filter(function(B){ return B.start <= R.to && batchEnd(B) >= R.from; }), function(B){
-    return Math.max(0, batchHeads(B) - num(B.head) - sum(B.sales || [], function(s){ return s.head; })); });
-  var sold = R.soldHead + R.pigSold;
-  var nursing = sum(lits.filter(function(L){ return !L.weanDate; }), function(L){ return L.alive; });
-  var stages = [
-    {t:'Inahin', s:'aktibo ngayon', n:sows.length},
-    {t:'Kinasta', s:'bilang ng kasta', n:svc.length, loss:svcFail, lt:'hindi nabuntis o nalaglag'},
-    {t:'Nanganak', s:'bilang ng anakan', n:far.length},
-    {t:'Biik na buhay', s:'isinilang', n:born, loss:dead, lt:'patay o mummified sa pagsilang'},
-    {t:'Nawalay', s:'biik na nawalay', n:wean, loss:preLoss, lt:'namatay bago walay'},
-    {t:'Palakihin', s:own ? own+' sariling anak, '+(into-own)+' binili' : 'pumasok sa palakihin', n:into, loss:fatLoss, lt:'namatay sa palakihin'},
-    {t:'Naibenta', s:R.pigSold ? R.soldHead+' palakihin, '+R.pigSold+' biik' : 'ulo', n:sold}
-  ];
-  var max = Math.max.apply(null, stages.map(function(x){ return x.n; }).concat([1]));
-  if(!stages.some(function(x){ return x.n > 0; }))
-    return '<div class="empty"><strong>Wala pang daloy sa panahong ito</strong>Itala ang kasta, panganganak, walay, at batch.</div>';
-  return '<div class="flow">'+stages.map(function(x, i){
-      var w = Math.max(x.n > 0 ? 3 : 0, x.n/max*100);
-      var tip = '<b>'+esc(x.t)+'</b><br>'+x.n+' — '+esc(x.s)+(x.loss ? '<br><span style="color:#ffb4ae">−'+x.loss+' '+esc(x.lt)+'</span>' : '');
-      return '<div class="flow-row" data-tip="'+encodeURIComponent(tip)+'" onpointerenter="vizTipFor(this,event)" onpointermove="vizTipFor(this,event)" onpointerleave="vizTip(event,\'\')">'+
-        '<div class="flow-l"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>'+
-        '<div class="flow-bar"><i style="width:'+w.toFixed(1)+'%"></i></div>'+
-        '<div class="flow-n mono">'+x.n+'</div>'+
-        (x.loss ? '<div class="flow-loss">−'+x.loss+' '+esc(x.lt)+'</div>' : '')+
-      '</div>'+(i < stages.length-1 ? '<div class="flow-arrow" aria-hidden="true">↓</div>' : '');
-    }).join('')+
-    '<div class="tiny muted mt">Nasa kulungan ngayon: '+nursing+' biik na sumususo · '+
-      sum(bats, function(B){ return num(B.head); })+' palakihin. '+
-      'Ang bawat hanay ay bilang sa panahong pinili, kaya hindi laging magkasunod na grupo ang mga ito.</div></div>';
-}
-
 /* monthly cost vs income — grouped bars, one axis */
 function monthChart(R){
   var ms = R.mlist.map(function(k){ return R.months[k]; });
@@ -4635,84 +4641,61 @@ function fsCostRows(U){
 function fsSowHtml(R, SM, P){
   var U = R.sow;
   if(U.tc <= 0 && U.tr <= 0 && !SM.litters)
-    return '<div class="empty"><strong>Wala pang tala para sa inahin at biik</strong>Itala ang pakain ng inahin (Para saan: Inahin at biik) at ang benta ng biik.</div>';
-  return '<div class="tw"><table class="kvt fs"><tbody>'+
-    '<tr class="fs-h"><td colspan="2">Kita</td></tr>'+
-    (U.rev.piglet ? fsRow('Benta ng biik ('+R.pigSold+' ulo)', U.rev.piglet, {ind:1}) : '')+
-    (U.rev.transfer ? fsRow('Biik na inilipat sa sariling palakihin', U.rev.transfer, {ind:1}) : '')+
-    (U.rev.cull ? fsRow('Benta ng tinanggal na inahin/barako', U.rev.cull, {ind:1}) : '')+
-    (U.rev.other ? fsRow('Iba pang kita (hati)', U.rev.other, {ind:1}) : '')+
-    fsRow('<b>Kabuuang kita</b>', U.tr, {b:1})+
-    '<tr class="fs-h"><td colspan="2">Gastos</td></tr>'+fsCostRows(U)+
+    return '<div class="empty"><strong>Wala pang tala para sa inahin at biik</strong>Itala ang pakain at gastos ng inahin sa "+ Gastos" (Inahin at biik), at ang benta ng biik sa "+ Kita".</div>';
+  var h = '<div class="tw"><table class="kvt fs"><tbody>'+
+    '<tr class="fs-h"><td colspan="2">1. Mga gastos</td></tr>'+fsCostRows(U)+
     fsRow('<b>Kabuuang gastos</b>', U.tc, {b:1})+
-    fsRow('<b>'+(U.net >= 0 ? 'Kita (net)' : 'Lugi (net)')+'</b>', U.net, {b:1, neg:U.net < 0})+
-    '<tr class="fs-h"><td colspan="2">Kada biik</td></tr>'+
-    fsRow('Biik na nagawa'+(SM.pigletsEst ? ' <span class="tiny muted">(tantiya mula sa isinilang)</span>' : ' <span class="tiny muted">(nawalay)</span>'), SM.piglets, {raw:1, ind:1})+
-    fsRow('Gastos kada biik', SM.perPiglet, {ind:1})+
-    fsRow('Tamang presyo (gastos + '+P.roi+'% ROI)', SM.srp, {ind:1})+
-    (SM.price !== null ? fsRow('Aktwal na presyo kada biik', SM.price, {ind:1}) : '')+
+    '<tr class="fs-h"><td colspan="2">2. Benta</td></tr>'+
+    (U.rev.piglet ? fsRow('Benta ng biik ('+R.pigSold+' biik)', U.rev.piglet, {ind:1}) : '')+
+    (U.rev.transfer ? fsRow('Biik na inilipat sa sariling palakihin', U.rev.transfer, {ind:1}) : '')+
+    (U.rev.cull ? fsRow('Benta ng tinanggal na inahin o barako', U.rev.cull, {ind:1}) : '')+
+    (U.rev.other ? fsRow('Iba pang kita (hati)', U.rev.other, {ind:1}) : '')+
+    fsRow('<b>Kabuuang benta</b>', U.tr, {b:1})+
+    fsRow('<b>'+(U.net >= 0 ? 'KITA' : 'LUGI')+'</b> <span class="tiny muted">(benta − gastos)</span>', U.net, {b:1, neg:U.net < 0})+
+    '<tr class="fs-h"><td colspan="2">3. Kada biik</td></tr>'+
+    fsRow((SM.pigletsSold ? 'Biik na naibenta' : 'Biik na nawalay')+(SM.pigletsEst ? ' <span class="tiny muted">(tantiya mula sa ipinanganak)</span>' : ''), SM.piglets, {raw:1, ind:1})+
+    fsRow('Gastos kada biik <span class="tiny muted">(gastos ÷ biik)</span>', SM.perPiglet, {ind:1})+
+    fsRow('Presyo para may '+P.roi+'% tubo', SM.srp, {ind:1})+
+    (SM.price !== null ? fsRow('Presyo ng benta mo kada biik', SM.price, {ind:1}) : '')+
     fsRow('Kita kada biik', SM.incPiglet, {ind:1, neg:SM.incPiglet < 0})+
-    fsRow('Kita kada inahin bawat anakan'+(SM.perLitter ? ' <span class="tiny muted">('+f1(SM.perLitter)+' biik)</span>' : ''), SM.incCycle, {ind:1, neg:SM.incCycle < 0})+
-    fsRow('Kita kada inahin bawat taon', SM.incYear, {ind:1, neg:SM.incYear < 0})+
-    fsRow('Kita kada inahin bawat buwan', SM.incMonth, {ind:1, neg:SM.incMonth < 0})+
+    fsRow('Kita kada anakan'+(SM.perLitter ? ' <span class="tiny muted">('+f1(SM.perLitter)+' biik)</span>' : ''), SM.incCycle, {ind:1, neg:SM.incCycle < 0})+
   '</tbody></table></div>';
+  if(SM.perPiglet){
+    h += '<div class="note '+(SM.price !== null ? (SM.price >= SM.perPiglet ? 'green' : 'red') : '')+' mt"><strong>Sa madaling salita</strong>'+
+      'Bawat biik ay nagkakahalaga ng <b class="mono">'+php(SM.perPiglet,0)+'</b>. '+
+      'Huwag ibenta nang mas mababa rito. Para may '+P.roi+'% tubo, ibenta sa <b class="mono">'+php(SM.srp,0)+'</b>.</div>';
+  }
+  return h;
 }
 function fsFatHtml(R, FM, P){
   var U = R.fat;
   if(U.tc <= 0 && U.tr <= 0 && !FM.n)
-    return '<div class="empty"><strong>Wala pang tala para sa palakihin</strong>Itala ang presyo ng biik at gastos ng batch.</div>';
-  return '<div class="tw"><table class="kvt fs"><tbody>'+
-    '<tr class="fs-h"><td colspan="2">Kita</td></tr>'+
-    fsRow('Benta ng palakihin ('+R.soldHead+' ulo · '+f1(R.soldKg)+' kg)', U.rev.sales, {ind:1})+
-    (U.rev.other ? fsRow('Iba pang kita (hati)', U.rev.other, {ind:1}) : '')+
-    fsRow('<b>Kabuuang kita</b>', U.tr, {b:1})+
-    '<tr class="fs-h"><td colspan="2">Gastos</td></tr>'+fsCostRows(U)+
+    return '<div class="empty"><strong>Wala pang tala para sa palakihin</strong>Magdagdag ng batch sa Palakihin, tapos itala ang gastos sa "+ Gastos".</div>';
+  var h = '<div class="tw"><table class="kvt fs"><tbody>'+
+    '<tr class="fs-h"><td colspan="2">1. Mga gastos</td></tr>'+fsCostRows(U)+
     fsRow('<b>Kabuuang gastos</b>', U.tc, {b:1})+
-    (FM.dead ? fsRow('Nawalang puhunan sa '+FM.dead+' namatay <span class="tiny muted">(kasama na sa itaas)</span>', FM.deadLoss, {ind:1, neg:true}) : '')+
-    fsRow('<b>'+(U.net >= 0 ? 'Kita (net)' : 'Lugi (net)')+'</b>', U.net, {b:1, neg:U.net < 0})+
-    (FM.stockVal ? fsRow('Halaga ng '+FM.stockHead+' ulo na nasa kulungan pa <span class="tiny muted">(sa '+php(P.mkt)+'/kg)</span>', FM.stockVal, {ind:1}) : '')+
-    '<tr class="fs-h"><td colspan="2">Kada ulo at kada kilo <span class="tiny muted">('+FM.n+' batch, hanggang benta)</span></td></tr>'+
-    fsRow('Gastos kada ulo', FM.perHead, {ind:1})+
-    fsRow('Gastos kada kilo (break-even)', FM.perKg, {ind:1})+
-    fsRow('Tamang presyo kada kilo (gastos + '+P.roi+'% ROI)', FM.srp, {ind:1})+
+    (FM.dead ? fsRow('Kasama rito ang puhunan sa '+FM.dead+' namatay', FM.deadLoss, {ind:1, neg:true}) : '')+
+    '<tr class="fs-h"><td colspan="2">2. Benta</td></tr>'+
+    fsRow('Benta ng baboy ('+R.soldHead+' ulo · '+f1(R.soldKg)+' kg)', U.rev.sales, {ind:1})+
+    (U.rev.other ? fsRow('Iba pang kita (hati)', U.rev.other, {ind:1}) : '')+
+    fsRow('<b>Kabuuang benta</b>', U.tr, {b:1})+
+    fsRow('<b>'+(U.net >= 0 ? 'KITA' : 'LUGI')+'</b> <span class="tiny muted">(benta − gastos)</span>', U.net, {b:1, neg:U.net < 0})+
+    (FM.stockVal ? fsRow('May '+FM.stockHead+' baboy pa sa kulungan, halaga mga', FM.stockVal, {ind:1}) : '')+
+    '<tr class="fs-h"><td colspan="2">3. Kada baboy <span class="tiny muted">(hanggang maibenta)</span></td></tr>'+
+    fsRow('Gastos kada baboy', FM.perHead, {ind:1})+
+    fsRow('Gastos kada kilo <span class="tiny muted">(presyong walang lugi)</span>', FM.perKg, {ind:1})+
+    fsRow('Presyo kada kilo para may '+P.roi+'% tubo', FM.srp, {ind:1})+
     fsRow('Presyo sa merkado kada kilo', P.mkt || null, {ind:1})+
-    fsRow('Kita kada kilo', FM.incKg, {ind:1, neg:FM.incKg < 0})+
-    fsRow('Kita kada ulo <span class="tiny muted">('+f1(FM.kgEach)+' kg)</span>', FM.incHead, {ind:1, neg:FM.incHead < 0})+
-    fsRow('Kita kada batch <span class="tiny muted">('+f1(FM.headsPerCycle)+' ulo)</span>', FM.incCycle, {ind:1, neg:FM.incCycle < 0})+
-    fsRow('Kita kada buwan'+(FM.cycleDays ? ' <span class="tiny muted">('+Math.round(FM.cycleDays)+' araw kada batch)</span>' : ''), FM.incMonth, {ind:1, neg:FM.incMonth < 0})+
-  '</tbody></table></div>'+
-  (!P.mkt ? '<div class="tiny muted mt">Ilagay ang presyo sa merkado sa itaas para makita ang kita kada kilo at kada ulo.</div>' : '');
-}
-
-/* sell live vs. slaughter and sell pork */
-function marketHtml(MC, P){
-  function inp(id, key, label, v, step, hint){
-    return '<div class="field" style="margin:0"><label for="'+id+'">'+label+'</label>'+
-      '<input id="'+id+'" type="number" min="0" step="'+step+'" value="'+esc(v)+'" onchange="setEconPref(\''+key+'\',this.value)">'+
-      (hint ? '<div class="hint">'+hint+'</div>' : '')+'</div>';
+    fsRow('Tantiyang kita kada baboy <span class="tiny muted">('+f1(FM.kgEach)+' kg)</span>', FM.incHead, {ind:1, neg:FM.incHead < 0})+
+  '</tbody></table></div>';
+  if(FM.perKg){
+    h += '<div class="note '+(P.mkt ? (P.mkt >= FM.perKg ? 'green' : 'red') : '')+' mt"><strong>Sa madaling salita</strong>'+
+      'Ang bawat kilo ng baboy ay nagkakahalaga ng <b class="mono">'+php(FM.perKg)+'</b>. '+
+      'Ibenta nang hindi bababa rito para hindi malugi'+
+      (P.mkt ? '. Sa presyong '+php(P.mkt)+' kada kilo, '+(P.mkt >= FM.perKg ? 'kikita ka ng mga <b class="mono">'+php(FM.incHead,0)+'</b> kada baboy.' : 'lugi ka ng mga <b class="mono">'+php(-FM.incHead,0)+'</b> kada baboy.')
+             : '. Ilagay ang presyo sa merkado sa itaas para makita ang kita.')+'</div>';
   }
-  var h = '<div class="grid g4 no-print">'+
-    inp('mkRecov','recov','Recovery (% karne)', P.recov, 1, 'Backyard 60% · farm 75%')+
-    inp('mkPork','pork','Presyo ng karne (₱/kg)', P.pork, 1, 'Karaniwan sa meat shop')+
-    inp('mkOffal','offal','Laman-loob at iba (₱/ulo)', P.offal, 50)+
-    inp('mkFee','fee','Bayad sa katayan (₱)', P.fee || '', 10, 'Blangko = ₱470 (<100 kg) o ₱670')+
-  '</div>';
-  if(!MC) return h + '<div class="small muted mt">Ilagay ang presyo sa merkado (₱/kg live) sa itaas.</div>';
-  return h + '<div class="tw mt"><table class="kvt"><tbody>'+
-    fsRow('Timbang ng buhay na baboy', f1(MC.live)+' kg', {raw:1})+
-    fsRow('Halaga kung ibebenta nang buhay <span class="tiny muted">('+php(MC.fgp)+'/kg)</span>', MC.cost)+
-    fsRow('Karne na makukuha <span class="tiny muted">('+MC.recov+'%)</span>', f1(MC.yield)+' kg', {raw:1})+
-    fsRow('Puhunan kada kilo ng karne', MC.costPork)+
-    fsRow('Kita kada kilo ng karne <span class="tiny muted">(sa '+php(MC.pork)+')</span>', MC.incKg, {neg:MC.incKg < 0})+
-    fsRow('Kita sa karne kada ulo', MC.incCarcass, {neg:MC.incCarcass < 0})+
-    fsRow('Dagdag: laman-loob at iba', MC.offal)+
-    fsRow('Bawas: bayad sa katayan', -MC.fee, {neg:true})+
-    fsRow('<b>Dagdag na kita kung karne ang ibebenta</b>', MC.extra, {b:1, neg:MC.extra < 0})+
-  '</tbody></table></div>'+
-  '<div class="note '+(MC.extra > 0 ? 'green' : '')+' mt"><strong>'+(MC.extra > 0 ? 'Mas malaki ang kita kung karne' : 'Mas mabuting ibenta nang buhay')+'</strong>'+
-    (MC.extra > 0 ? 'Mga '+php(MC.extra,0)+' pa kada ulo kaysa ibenta nang buhay, kung mabebenta mo ang lahat ng karne sa '+php(MC.pork)+'/kg.'
-                  : 'Sa mga presyong ito, lugi ng '+php(-MC.extra,0)+' kada ulo kung ikaw ang magkakatay.')+
-    ' Hindi pa kasama ang oras, yelo, at transportasyon.</div>';
+  return h;
 }
 
 /* ---------------- recommendations ---------------- */
@@ -4729,23 +4712,18 @@ function recoList(R, G, Hs, SM, FM, MC, P, econs){
   if(FM.perKg && P.mkt){
     if(P.mkt < FM.perKg){
       add('red', 'Lugi sa palakihin: kulang ng '+php(FM.perKg - P.mkt)+' kada kilo',
-        ['Break-even: '+php(FM.perKg)+'/kg. Merkado: '+php(P.mkt)+'/kg.','Ayusin ang feeder para walang natatapong pakain.','Ihambing ang presyo ng pakain sa 2–3 tindahan.','Ibenta sa tamang timbang (90–100 kg). Lampas dito, mas mahal ang bawat kilo.']);
+        ['Gastos kada kilo: '+php(FM.perKg)+'. Presyo sa merkado: '+php(P.mkt)+'.','Ayusin ang feeder para walang natatapong pakain.','Ihambing ang presyo ng pakain sa 2–3 tindahan.','Ibenta sa tamang timbang (90–100 kg). Lampas dito, mas mahal ang bawat kilo.']);
     } else {
       add('green', 'Kumikita ang palakihin: '+php(P.mkt - FM.perKg)+' kada kilo',
-        ['Kita kada ulo: mga '+php(FM.incHead,0)+'.','Para sa '+P.roi+'% ROI, ibenta sa '+php(FM.srp)+'/kg o higit pa.']);
+        ['Kita kada baboy: mga '+php(FM.incHead,0)+'.','Para may '+P.roi+'% tubo, ibenta sa '+php(FM.srp)+' kada kilo o higit pa.']);
     }
   }
-  if(G.fcr && G.fcr > TARGETS.fcr){
-    var gain = Math.max(1, P.target - 20), save = 0.1*gain*(P.feed || 35);
-    add('amber', 'Mataas ang FCR: '+G.fcr.toFixed(2)+' (target ≤ '+TARGETS.fcr.toFixed(1)+')',
-      ['Bawat 0.1 na baba ng FCR = tipid na '+php(save,0)+' kada ulo.','Ayusin ang feeder. Huwag punuin nang sobra.','Purgahin kung lampas 2 buwan na.','Tamang uri ng pakain sa tamang timbang.','Magpakain sa umaga at gabi kapag mainit.']);
-  }
   if(G.adg !== null && G.adg < TARGETS.adg){
-    add('amber', 'Mabagal lumaki: '+Math.round(G.adg)+' g kada araw (target ≥ '+TARGETS.adg+')',
+    add('amber', 'Mabagal lumaki ang baboy',
       ['Laging may malinis na tubig.','Suriin kung may ubo, bulate, o galis.','Huwag siksikan ang kulungan.','Timbangin tuwing 2 linggo para makita ang pagbabago.']);
   }
   if(G.mort !== null && G.mort > TARGETS.mortFat){
-    add('red', 'Maraming namatay sa palakihin: '+G.mort.toFixed(1)+'% (target ≤ '+TARGETS.mortFat+'%)',
+    add('red', 'Maraming namatay sa palakihin: '+G.mort.toFixed(1)+'% (dapat '+TARGETS.mortFat+'% o mas mababa)',
       ['Gamitin ang "Suriin ang sintomas" sa Kalusugan.','Ayusin ang biosecurity: footbath, palit-bota, walang bisita.','Ipatingin ang patay sa beterinaryo.']);
   }
   /* sow side */
@@ -4754,7 +4732,7 @@ function recoList(R, G, Hs, SM, FM, MC, P, econs){
       add('red', 'Lugi sa biik: '+php(SM.perPiglet - SM.price)+' kada biik',
         ['Gastos kada biik: '+php(SM.perPiglet)+'. Presyo: '+php(SM.price)+'.','Dagdagan ang biik na nawalay kada anakan.','Bawasan ang pakaing natatapon sa inahin.']);
     } else {
-      add('green', 'Tamang presyo ng biik: '+php(SM.srp,0), ['Gastos kada biik: '+php(SM.perPiglet)+' + '+P.roi+'% ROI.','Huwag magbenta nang mas mababa sa '+php(SM.perPiglet,0)+'.']);
+      add('green', 'Tamang presyo ng biik: '+php(SM.srp,0), ['Gastos kada biik: '+php(SM.perPiglet)+' + '+P.roi+'% tubo.','Huwag magbenta nang mas mababa sa '+php(SM.perPiglet,0)+'.']);
     }
   }
   if(Hs.pwm !== null && Hs.pwm > TARGETS.pwm){
@@ -4762,31 +4740,23 @@ function recoList(R, G, Hs, SM, FM, MC, P, econs){
       ['Iron 200 mg bago ang ika-3 araw.','Mainit at tuyong brooder.','Siguraduhing nakainom ng colostrum.','Guard rails para hindi maipit.']);
   }
   if(Hs.bornAlive !== null && Hs.bornAlive < TARGETS.bornAlive){
-    add('amber', 'Kaunti ang biik kada anakan: '+f1(Hs.bornAlive)+' (target ≥ '+TARGETS.bornAlive+')',
+    add('amber', 'Kaunti ang biik kada anakan: '+f1(Hs.bornAlive)+' (dapat '+TARGETS.bornAlive+' o higit)',
       ['Ipakasta 2 beses sa isang landi (12–24 oras ang pagitan).','Flushing: dagdag na pakain 1–2 linggo bago kasta.','Palitan ang inahin na 2 beses nang kaunti ang anak.']);
   }
   if(Hs.wsi !== null && Hs.wsi > TARGETS.wsi){
     add('amber', 'Matagal bago maipakasta pagkawalay: '+f1(Hs.wsi)+' araw',
       ['Silipin ang landi tuwing 6 AM at 6 PM.','Dagdagan ang pakain ng inahin pagkawalay.','Ilapit sa barako para lumandi.']);
   }
-  if(Hs.psy !== null && Hs.psy < TARGETS.psy && out.length < 8){
-    add('amber', 'Mababa ang biik kada inahin bawat taon: '+f1(Hs.psy)+' (target ≥ '+TARGETS.psy+')',
-      ['Paikliin ang walay hanggang kasta.','Bawasan ang namamatay bago walay.','Tanggalin ang inahing laging bumabalik sa landi.']);
-  }
   /* cost structure (workbook: feeds 60–71% of cost, drugs ~5% of feed) */
   if(R.feedShare !== null && R.tc > 0){
     if(R.feedShare > 80) add('info', 'Pakain ang '+Math.round(R.feedShare)+'% ng gastos',
-      ['Sa workbook, 60–71% lang.','Bumili nang maramihan para sa diskwento.','Itala ang kg ng pakain para makuha ang FCR.']);
+      ['Karaniwan ay 60–71% lang.','Bumili nang maramihan para sa diskwento.','Ayusin ang feeder para walang natatapon.']);
     else if(R.feedShare < 45) add('info', 'Malaki ang ibang gastos: pakain ay '+Math.round(R.feedShare)+'% lang',
       ['Suriin ang kuryente at tubig: may tagas ba?','Tingnan ang "Saan napupunta ang gastos" sa ibaba.']);
   }
   if(R.feed > 0 && R.vet > R.feed*0.10){
     add('amber', 'Malaki ang gastos sa gamot: '+Math.round(R.vet/R.feed*100)+'% ng pakain',
-      ['Sa workbook, 5% lang ng pakain.','Mas mura ang pag-iwas: bakuna at biosecurity.','Huwag bumili ng antibiotic nang walang reseta.']);
-  }
-  if(MC && MC.extra > 0){
-    add('info', 'Mas malaki ang kita kung karne ang ibebenta: +'+php(MC.extra,0)+' kada ulo',
-      ['Kung may suki sa karne, ikatay sa lisensiyadong katayan.','Kalkulahin ang oras at transportasyon bago magpasya.']);
+      ['Karaniwan ay 5% lang ng pakain.','Mas mura ang pag-iwas: bakuna at biosecurity.','Huwag bumili ng antibiotic nang walang reseta.']);
   }
   if(R.fat.net < 0 && FM.stockVal && FM.stockVal > -R.fat.net){
     add('info', 'May alaga pa sa kulungan: mga '+php(FM.stockVal,0),
@@ -4883,124 +4853,75 @@ function renderAnalysis(){
     '<div class="field" style="margin:0"><label for="anPer">Panahon</label><select id="anPer" onchange="setEconPref(\'per\',this.value)">'+
       PERIODS.map(function(x){ return '<option value="'+x.k+'"'+(x.k === P.per ? ' selected' : '')+'>'+esc(x.t)+'</option>'; }).join('')+'</select>'+
       '<div class="hint">'+fmtShort(R.from)+' – '+fmtShort(R.to)+'</div></div>'+
-    '<div class="field" style="margin:0"><label for="anMkt">Presyo sa merkado (₱/kg live)</label>'+
-      '<input id="anMkt" type="number" min="0" step="0.5" value="'+(P.mkt || '')+'" placeholder="Hal. 190" onchange="setEconPref(\'mkt\',this.value)"></div>'+
-    '<div class="field" style="margin:0"><label for="anRoi">Gustong tubo (ROI %)</label>'+
+    '<div class="field" style="margin:0"><label for="anMkt">Presyo ng buhay na baboy (₱ kada kilo)</label>'+
+      '<input id="anMkt" type="number" min="0" step="0.5" value="'+(P.mkt || '')+'" placeholder="Hal. 190" onchange="setEconPref(\'mkt\',this.value)">'+
+      '<div class="hint">Presyo ngayon sa inyong lugar</div></div>'+
+    '<div class="field" style="margin:0"><label for="anRoi">Gustong tubo (%)</label>'+
       '<input id="anRoi" type="number" min="0" max="200" step="1" value="'+P.roi+'" onchange="setEconPref(\'roi\',this.value)">'+
-      '<div class="hint">Para sa tamang presyo (SRP)</div></div>'+
-    '<div class="field" style="margin:0"><label for="anTarget">Target na timbang sa benta (kg)</label>'+
-      '<input id="anTarget" type="number" min="40" max="160" value="'+P.target+'" onchange="setEconPref(\'target\',this.value)"></div>'+
-    '<div class="field" style="margin:0"><label for="anFeed">Presyo ng pakain (₱/kg)</label>'+
-      '<input id="anFeed" type="number" min="0" step="0.5" value="'+P.feed+'" onchange="setEconPref(\'feed\',this.value)">'+
-      '<div class="hint">Gamit lang kung walang naitalang biniling pakain.</div></div>'+
+      '<div class="hint">Hal. 20 = 20% na dagdag sa gastos</div></div>'+
   '</div>'+
   (edit ? '<div class="row mt" style="border-top:1px solid var(--line2);padding-top:12px">'+
       '<button class="btn sm" onclick="openLedgerForm(\'exp\')">+ Gastos</button>'+
       '<button class="btn sm tag" onclick="openLedgerForm(\'inc\')">+ Kita</button>'+
       '<button class="btn sm sec" onclick="openLedgerForm(\'asset\')">+ Puhunan (kulungan, gamit)</button></div>'+
-      '<div class="tiny muted mt">Pakain, kuryente, tubig, sahod, transportasyon, gamot at iba pa. Ang ADG at FCR ay awtomatikong kinukuwenta mula sa timbang at pakain.</div>'
+      '<div class="tiny muted mt">Itala ang lahat ng gastos at benta. Ang app na ang magkukuwenta ng kita o lugi.</div>'
     : '<div class="tiny muted mt">Pumili ng isang babuyan sa itaas para makapagtala ng gastos.</div>')+
   '</div>';
 
   /* money headline */
-  h += '<div class="sect"><h2>Pera — '+esc((PERIODS.filter(function(x){ return x.k === P.per; })[0] || {t:''}).t.toLowerCase())+'</h2><div class="grid g4">'+
-    kpi(php(R.net,0), R.net >= 0 ? 'Kita (net)' : 'Lugi (net)', R.tc > 0 || R.tr > 0 ? R.net >= 0 : null,
-        FM.stockVal ? '+ '+php(FM.stockVal,0)+' na alaga pa' : 'kita − gastos')+
-    kpi(php(R.tc,0), 'Kabuuang gastos', null, R.hasLedger ? 'kasama ang depreciation' : 'itala ang gastos')+
-    kpi(php(R.tr,0), 'Kabuuang benta', null, (R.soldHead ? R.soldHead+' palakihin' : '')+(R.soldHead && R.pigSold ? ' · ' : '')+(R.pigSold ? R.pigSold+' biik' : '') || '—')+
-    kpi(R.feedShare !== null ? Math.round(R.feedShare)+'%' : '—', 'Bahagi ng pakain', R.feedShare !== null ? R.feedShare <= 80 : null, 'workbook: 60–71%')+
+  h += '<div class="sect"><h2>Pera — '+esc((PERIODS.filter(function(x){ return x.k === P.per; })[0] || {t:''}).t.toLowerCase())+'</h2><div class="grid g3">'+
+    kpi(php(R.tc,0), 'Kabuuang gastos', null, R.hasLedger ? 'lahat ng naitala' : 'itala ang gastos')+
+    kpi(php(R.tr,0), 'Kabuuang benta', null, (R.soldHead ? R.soldHead+' baboy' : '')+(R.soldHead && R.pigSold ? ' · ' : '')+(R.pigSold ? R.pigSold+' biik' : '') || '—')+
+    kpi(php(R.net,0), R.net >= 0 ? 'Kita' : 'Lugi', R.tc > 0 || R.tr > 0 ? R.net >= 0 : null,
+        FM.stockVal ? 'may baboy pa sa kulungan: mga '+php(FM.stockVal,0) : 'benta − gastos')+
   '</div></div>';
+
+  /* the two calculations */
+  h += '<div class="sect"><h2>Kuwenta</h2><div class="grid g2 cards-flat">'+
+    '<div class="card"><h3 class="card-t">Palakihin (fattening)</h3><div class="tiny muted" style="margin-bottom:8px">Mula biik hanggang maibenta</div>'+fsFatHtml(R, FM, P)+'</div>'+
+    '<div class="card"><h3 class="card-t">Inahin at biik</h3><div class="tiny muted" style="margin-bottom:8px">Mula kasta hanggang awat</div>'+fsSowHtml(R, SM, P)+'</div>'+
+  '</div><div class="tiny muted mt">Ang buwanang gastos (sahod, kuryente, tubig, transportasyon) at ang kulungan ay gastos ng buong babuyan; '+
+    'hinahati ito sa palakihin at inahin ayon sa dami ng pakain ('+Math.round(fatShareForView(sid)*100)+'% sa palakihin).</div></div>';
 
   /* recommendations */
   h += '<div class="sect"><h2>Payo</h2><div class="card">'+recoHtml(recoList(R, G, Hs, SM, FM, MC, P, econs))+'</div></div>';
 
-  /* production KPIs */
-  h += '<div class="sect"><h2>Produksyon</h2><div class="grid g4 g4x">'+
-    kpi(FM.perKg ? php(FM.perKg) : (G.be ? php(G.be) : '—'), 'Gastos kada kg (break-even)', FM.perKg && P.mkt ? FM.perKg <= P.mkt : null,
-        P.mkt ? 'merkado '+php(P.mkt) : 'ilagay ang presyo sa merkado')+
-    kpi(G.adg !== null ? Math.round(G.adg) : '—', 'ADG g/araw', judge(G.adg, TARGETS.adg, true), 'awtomatiko · target ≥ '+TARGETS.adg)+
-    kpi(G.fcr ? G.fcr.toFixed(2) : '—', 'FCR', judge(G.fcr, TARGETS.fcr, false), 'awtomatiko · target ≤ '+TARGETS.fcr.toFixed(1))+
-    kpi(G.mort !== null ? G.mort.toFixed(1)+'%' : '—', 'Namatay (palakihin)', judge(G.mort, TARGETS.mortFat, false), 'target ≤ '+TARGETS.mortFat+'%')+
-    kpi(SM.perPiglet ? php(SM.perPiglet,0) : '—', 'Gastos kada biik', SM.perPiglet && SM.price !== null ? SM.price >= SM.perPiglet : null,
-        SM.srp ? 'SRP '+php(SM.srp,0) : 'itala ang gastos ng inahin')+
-    kpi(Hs.psy !== null ? f1(Hs.psy) : '—', 'Biik kada inahin/taon', judge(Hs.psy, TARGETS.psy, true), 'PSY · target ≥ '+TARGETS.psy)+
-    kpi(Hs.bornAlive !== null ? f1(Hs.bornAlive) : '—', 'Buhay kada anakan', judge(Hs.bornAlive, TARGETS.bornAlive, true), 'target ≥ '+TARGETS.bornAlive)+
-    kpi(Hs.pwm !== null ? Hs.pwm.toFixed(1)+'%' : '—', 'Namatay bago walay', judge(Hs.pwm, TARGETS.pwm, false), 'target ≤ '+TARGETS.pwm+'%')+
-  '</div></div>';
-
   /* charts */
-  h += '<div class="sect"><h2>Daloy ng produksyon</h2><div class="card">'+flowHtml(R, sid)+'</div></div>';
-  h += '<div class="sect"><h2>Gastos at kita kada buwan</h2><div class="card">'+monthChart(R)+'</div></div>';
+  h += '<div class="sect"><h2>Gastos at benta kada buwan</h2><div class="card">'+monthChart(R)+'</div></div>';
   h += '<div class="sect"><h2>Saan napupunta ang gastos</h2><div class="card">'+costRank(R)+'</div></div>';
 
-  /* statements (workbook layout) */
-  h += '<div class="sect"><h2>Financial statement</h2><div class="grid g2 cards-flat">'+
-    '<div class="card"><h3 class="card-t">Inahin at biik</h3><div class="tiny muted" style="margin-bottom:8px">Gaya ng "FS for SOW"</div>'+fsSowHtml(R, SM, P)+'</div>'+
-    '<div class="card"><h3 class="card-t">Palakihin</h3><div class="tiny muted" style="margin-bottom:8px">Gaya ng "FS_Fattening"</div>'+fsFatHtml(R, FM, P)+'</div>'+
-  '</div><div class="tiny muted mt">Ang gastos ng "Buong babuyan" ay hinahati ayon sa pakain ng bawat bahagi ('+
-    Math.round(fatShareForView(sid)*100)+'% palakihin). Ang puhunan ay hinahati sa bilang ng taon.</div></div>';
-
-  /* marketing */
-  h += '<div class="sect"><h2>Ibenta nang buhay o karne?</h2><div class="card">'+
-    '<div class="tiny muted" style="margin-bottom:8px">Gaya ng "FS_for Marketing" · '+f1(P.target)+' kg na baboy</div>'+marketHtml(MC, P)+'</div></div>';
-
   /* ledger list */
-  h += '<div class="sect"><h2>Mga naitalang gastos at kita</h2><div class="card">'+ledgerListHtml(R, sid)+'</div></div>';
+  h += '<div class="sect"><h2>Mga naitalang gastos at benta</h2><div class="card">'+ledgerListHtml(R, sid)+'</div></div>';
 
-  /* admin, all farms: benchmark table */
-  if(isAdmin() && !sid){
-    h += farmBenchmark(P);
-  }
+  /* admin, all farms */
+  if(isAdmin() && !sid) h += farmBenchmark(P);
 
   /* per batch */
-  h += '<div class="sect"><h2>Palakihing baboy — bawat batch</h2>';
+  h += '<div class="sect"><h2>Palakihin — bawat batch</h2>';
   if(!econs.length){
     h += '<div class="card"><div class="empty"><strong>Wala pang batch</strong>Magdagdag ng batch sa tab na Palakihin.</div></div>';
   } else {
     econs.sort(function(a,b){ return a.B.start < b.B.start ? 1 : -1; }).forEach(function(E){
       h += '<div class="card">'+
         '<div class="card-h"><div><h3 class="card-t" style="margin:0">'+esc(E.B.name)+'</h3>'+
-          '<div class="small muted">'+(sid ? '' : esc(farmOf(E.B.farmerId))+' · ')+fmtDate(E.B.start)+' · '+E.daysOn+' araw · '+
-          E.headNow+' ulo'+(E.soldHead ? ' · '+E.soldHead+' naibenta' : '')+'</div></div>'+
-          '<span class="badge '+(E.finished ? 'b-grey' : 'b-green')+'">'+(E.finished ? 'Naibenta na' : f1(E.kgNow)+' kg')+'</span></div>'+
+          '<div class="small muted">'+(sid ? '' : esc(farmOf(E.B.farmerId))+' · ')+fmtDate(E.B.start)+' · '+E.daysOn+' araw</div></div>'+
+          '<span class="badge '+(E.finished ? 'b-grey' : 'b-green')+'">'+(E.finished ? 'Naibenta na' : 'Nasa kulungan')+'</span></div>'+
         batchAnalysisHtml(E)+
         '<div class="row mt no-print" style="border-top:1px solid var(--line2);padding-top:10px">'+
-          '<button class="btn sm" onclick="openEcon(\''+E.B.id+'\')">Gastos at benta</button>'+
-          '<button class="btn sm sec" onclick="openWeighForm(\''+E.B.id+'\')">Itala ang timbang at pakain</button></div>'+
+          '<button class="btn sm" onclick="openEcon(\''+E.B.id+'\')">Gastos at benta</button></div>'+
       '</div>';
     });
   }
   h += '</div>';
 
-  /* sow herd */
-  h += herdCard(Hs);
-
-  /* health */
-  var since = addDays(todayStr(), -90);
-  var hz = D.health.filter(function(r){ return r.date >= since; });
-  if(hz.length){
-    var byDz = {};
-    hz.forEach(function(r){ var k = r.dz || 'Hindi tiyak'; byDz[k] = (byDz[k] || 0) + num(r.count, 1); });
-    var top = Object.keys(byDz).sort(function(a,b){ return byDz[b] - byDz[a]; }).slice(0,5);
-    h += '<div class="sect"><h2>Kalusugan — huling 90 araw</h2><div class="card"><div class="tw"><table class="kvt"><thead><tr><th>Sakit</th><th class="num">Ulong apektado</th></tr></thead><tbody>'+
-      top.map(function(k){ return '<tr><td>'+esc(k)+'</td><td class="num">'+byDz[k]+'</td></tr>'; }).join('')+
-      '</tbody></table></div><div class="tiny muted mt">'+hz.length+' tala. Itala ang gastos sa gamot sa "+ Gastos" para makita ang epekto sa kita.</div></div></div>';
-  }
-
-  /* planner */
-  h += calcCard(G, econs, P);
-
   h += '<div class="note mt"><strong>Paano kinukuwenta</strong>'+
-    '<b>ADG</b> (awtomatiko) = (timbang ngayon − timbang sa umpisa) ÷ araw. '+
-    '<b>FCR</b> (awtomatiko) = kabuuang pakaing naubos (mula sa naitalang sako) ÷ kabuuang kilong ibinigat ng grupo. '+
-    '<b>Gastos kada kg</b> = lahat ng gastos ng palakihin hanggang benta (biik, pakain, gamot, kuryente, tubig, sahod, depreciation ng kulungan) ÷ kilong ibebenta. '+
+    '<b>Kita o lugi</b> = lahat ng benta − lahat ng gastos. '+
+    '<b>Gastos kada kilo</b> = lahat ng gastos ng palakihin ÷ kilong maibebenta. Ito ang pinakamababang presyo para hindi malugi. '+
     '<b>Gastos kada biik</b> = lahat ng gastos ng inahin at biik ÷ biik na nawalay. '+
-    '<b>SRP</b> = gastos × (1 + ROI). '+
-    '<b>Depreciation</b> = (halaga − halaga sa dulo) ÷ taon. '+
-    'Batay sa HOG PRODUCTION ASSUMPTION workbook. Ang mga target ay karaniwang pamantayan para sa hybrid na baboy; iba ang target ng native.</div>';
+    '<b>Presyo na may tubo</b> = gastos + gustong tubo (%). '+
+    '<b>Kulungan at gamit</b>: ang halaga ay hinahati sa bilang ng taon na gagamitin.</div>';
 
   document.getElementById('tab-analysis').innerHTML = h;
-  calcRun();
 }
 function fatShareForView(fid){
   var ids = fid ? [fid] : DB.farmers.map(function(f){ return f.id; });
@@ -5010,34 +4931,6 @@ function fatShareForView(fid){
     tot += fatShareOf(f, bs, ledgerAll(f)); n++;
   });
   return n ? tot/n : 0.5;
-}
-
-function herdCard(Hs){
-  var h = '<div class="sect"><h2>Inahin — produktibidad</h2>';
-  if(!Hs.sows && !Hs.litters){
-    return h + '<div class="card"><div class="empty"><strong>Wala pang inahin o panganganak</strong>Kailangan ito para sa PSY at iba pa.</div></div></div>';
-  }
-  function row(label, val, target, ok){
-    return '<tr><td>'+label+'</td><td class="num"><b>'+val+'</b></td><td class="num muted">'+target+'</td><td>'+mark(ok)+'</td></tr>';
-  }
-  h += '<div class="card"><div class="small muted">'+Hs.sows+' inahin · '+Hs.litters+' panganganak · '+Hs.weanedLitters+' nawalay</div>'+
-    '<div class="tw mt"><table class="kvt"><thead><tr><th>Sukatan</th><th class="num">Babuyan</th><th class="num">Target</th><th></th></tr></thead><tbody>'+
-    row('Biik kada inahin bawat taon (PSY)', Hs.psy!==null?f1(Hs.psy):'—', '≥ '+TARGETS.psy, judge(Hs.psy, TARGETS.psy, true))+
-    row('Anakan kada inahin bawat taon'+(Hs.fiMeasured?'':' <span class="tiny muted">(tantiya)</span>'), Hs.lsy.toFixed(2), '≥ '+TARGETS.lsy, Hs.fiMeasured ? judge(Hs.lsy, TARGETS.lsy, true) : null)+
-    row('Pagitan ng panganganak (araw)', Hs.fi!==null?Math.round(Hs.fi):'—', '≤ '+Math.round(365/TARGETS.lsy), judge(Hs.fi, 365/TARGETS.lsy, false))+
-    row('Buhay na isinilang kada anakan', Hs.bornAlive!==null?f1(Hs.bornAlive):'—', '≥ '+TARGETS.bornAlive, judge(Hs.bornAlive, TARGETS.bornAlive, true))+
-    row('Patay at mummified na isinilang', Hs.stillPct!==null?Hs.stillPct.toFixed(1)+'%':'—', '≤ '+TARGETS.stillPct+'%', judge(Hs.stillPct, TARGETS.stillPct, false))+
-    row('Timbang sa pagsilang (kg)', Hs.birthKg!==null?Hs.birthKg.toFixed(2):'—', '≥ '+TARGETS.birthKg, judge(Hs.birthKg, TARGETS.birthKg, true))+
-    row('Namatay bago walay', Hs.pwm!==null?Hs.pwm.toFixed(1)+'%':'—', '≤ '+TARGETS.pwm+'%', judge(Hs.pwm, TARGETS.pwm, false))+
-    row('Nawalay kada anakan', Hs.weanCount!==null?f1(Hs.weanCount):'—', '≥ '+TARGETS.weanCount, judge(Hs.weanCount, TARGETS.weanCount, true))+
-    row('Timbang sa walay (kg)', Hs.weanKg!==null?f1(Hs.weanKg):'—', '≥ '+TARGETS.weanKg, judge(Hs.weanKg, TARGETS.weanKg, true))+
-    row('Edad sa walay (araw)', Hs.weanAge!==null?Math.round(Hs.weanAge):'—', '28–35', Hs.weanAge!==null ? (Hs.weanAge>=21 && Hs.weanAge<=42) : null)+
-    row('Walay hanggang kasta (araw)', Hs.wsi!==null?f1(Hs.wsi):'—', '≤ '+TARGETS.wsi, judge(Hs.wsi, TARGETS.wsi, false))+
-    row('Farrowing rate', Hs.farrowRate!==null?Math.round(Hs.farrowRate)+'%':'—', '≥ '+TARGETS.farrowRate+'%', judge(Hs.farrowRate, TARGETS.farrowRate, true))+
-    '</tbody></table></div>'+
-    (Hs.fiMeasured ? '' : '<div class="tiny muted mt">Kailangan ng 2 o higit pang panganganak ng iisang inahin para sa tunay na pagitan; tinantiya muna mula sa 114 araw + edad sa walay + 7 araw.</div>')+
-  '</div></div>';
-  return h;
 }
 
 function farmBenchmark(P){
@@ -5050,85 +4943,19 @@ function farmBenchmark(P){
   if(!rows.length) return '';
   function cell(v, ok){ return '<td class="num"'+(ok===false?' style="color:var(--red);font-weight:700"':'')+'>'+v+'</td>'; }
   return '<div class="sect"><h2>Paghahambing ng mga babuyan</h2><div class="card"><div class="tw"><table><thead><tr>'+
-    '<th>Babuyan</th><th class="num">Inahin</th><th class="num">PSY</th><th class="num">Buhay/anakan</th><th class="num">Patay bago walay</th>'+
-    '<th class="num">Palakihin</th><th class="num">ADG</th><th class="num">FCR</th><th class="num">Namatay</th><th class="num">Break-even/kg</th></tr></thead><tbody>'+
+    '<th>Babuyan</th><th class="num">Inahin</th><th class="num">Buhay kada anakan</th><th class="num">Biik na namatay</th>'+
+    '<th class="num">Palakihin</th><th class="num">Namatay</th><th class="num">Gastos kada kilo</th></tr></thead><tbody>'+
     rows.map(function(r){
       return '<tr><td><a href="#" onclick="setScope(\''+r.f.id+'\');return false">'+esc(r.f.farm)+'</a><div class="tiny muted">'+esc(r.f.name)+'</div></td>'+
         cell(r.H.sows)+
-        cell(r.H.psy!==null?f1(r.H.psy):'—', judge(r.H.psy, TARGETS.psy, true))+
         cell(r.H.bornAlive!==null?f1(r.H.bornAlive):'—', judge(r.H.bornAlive, TARGETS.bornAlive, true))+
         cell(r.H.pwm!==null?r.H.pwm.toFixed(1)+'%':'—', judge(r.H.pwm, TARGETS.pwm, false))+
         cell(r.G.head)+
-        cell(r.G.adg!==null?Math.round(r.G.adg):'—', judge(r.G.adg, TARGETS.adg, true))+
-        cell(r.G.fcr?r.G.fcr.toFixed(2):'—', judge(r.G.fcr, TARGETS.fcr, false))+
         cell(r.G.mort!==null?r.G.mort.toFixed(1)+'%':'—', judge(r.G.mort, TARGETS.mortFat, false))+
         cell(r.G.be?php(r.G.be):'—')+'</tr>';
     }).join('')+
-    '</tbody></table></div><div class="tiny muted mt">Pula = hindi naabot ang target. I-click ang pangalan para makita ang detalye.</div></div></div>';
+    '</tbody></table></div><div class="tiny muted mt">Pula = kailangang bantayan. I-click ang pangalan para makita ang detalye.</div></div></div>';
 }
-
-/* ---------------- planning calculator ---------------- */
-var CALC_VALS = {};
-function calcCard(G, econs, P){
-  var pig = avg(econs.filter(function(E){ return num(E.B.pigletPrice) > 0; }).map(function(E){ return num(E.B.pigletPrice); }));
-  var dflt = {head:10, pig:pig ? Math.round(pig) : '', start:20, target:P.target, adg:G.adg ? Math.round(G.adg) : DEFAULT_ADG,
-              fcr:G.fcr ? +G.fcr.toFixed(2) : 2.8, feed:P.feed, other:500, mort:3, mkt:P.mkt || ''};
-  function inp(id, label, v, step, hint){
-    if(CALC_VALS.hasOwnProperty(id)) v = CALC_VALS[id];
-    return '<div class="field" style="margin:0"><label for="'+id+'">'+label+'</label>'+
-      '<input id="'+id+'" type="number" min="0" step="'+(step||1)+'" value="'+esc(v)+'" oninput="CALC_VALS[this.id]=this.value;calcRun()">'+
-      (hint ? '<div class="hint">'+hint+'</div>' : '')+'</div>';
-  }
-  return '<div class="sect no-print"><h2>Calculator — planong batch</h2>'+
-    '<p class="small muted">Para sa susunod na batch: ilagay ang plano at makikita ang break-even bago pa bumili ng biik. '+
-    (G.adg || G.fcr ? 'Ang ADG at FCR ay galing sa sarili mong talaan.' : 'Palitan ang mga halaga ayon sa iyong babuyan.')+'</p>'+
-    '<div class="card"><div class="grid g3">'+
-      inp('caHead','Bilang ng biik', dflt.head)+
-      inp('caPig','Presyo ng biik (₱/ulo)', dflt.pig, 50)+
-      inp('caStart','Timbang sa umpisa (kg)', dflt.start, 0.5)+
-      inp('caTarget','Timbang sa benta (kg)', dflt.target, 1)+
-      inp('caAdg','ADG (g/araw)', dflt.adg, 10)+
-      inp('caFcr','FCR', dflt.fcr, 0.05, 'kg pakain kada kg bigat')+
-      inp('caFeed','Presyo ng pakain (₱/kg)', dflt.feed, 0.5)+
-      inp('caOther','Iba pang gastos (₱/ulo)', dflt.other, 50, 'Gamot, bakuna, kuryente, trabaho')+
-      inp('caMort','Inaasahang mamamatay (%)', dflt.mort, 0.5)+
-      inp('caMkt','Presyo sa merkado (₱/kg)', dflt.mkt, 0.5)+
-    '</div><div id="caOut" class="mt"></div></div></div>';
-}
-function cv(id){ var e = document.getElementById(id); return e ? num(e.value) : 0; }
-function calcRun(){
-  var out = document.getElementById('caOut'); if(!out) return;
-  var head = cv('caHead'), m = Math.min(cv('caMort'), 100)/100, start = cv('caStart'), target = cv('caTarget');
-  var adg = cv('caAdg'), fcr = cv('caFcr'), feedP = cv('caFeed'), mkt = cv('caMkt');
-  if(head <= 0 || target <= start || adg <= 0 || fcr <= 0){
-    out.innerHTML = '<div class="small muted">Kumpletuhin ang bilang, timbang, ADG at FCR.</div>'; return;
-  }
-  var alive = head*(1 - m), gain = target - start;
-  var days = Math.ceil(gain/adg*1000);
-  var feedKg = fcr*gain*alive;
-  var feedCost = feedKg*feedP, pigCost = head*cv('caPig'), other = head*cv('caOther');
-  var total = feedCost + pigCost + other, sellKg = alive*target;
-  var be = total/sellKg, rev = sellKg*mkt, profit = rev - total;
-  var save01 = 0.1*gain*feedP;      // per head, for each 0.1 lower FCR
-  out.innerHTML =
-    '<div class="grid g4">'+
-      kpi(php(be), 'Break-even kada kg', null, php(total/Math.max(alive,1),0)+' kada ulo')+
-      kpi(days, 'Araw hanggang benta', null, fmtDate(addDays(todayStr(), days)))+
-      kpi(f1(feedKg), 'Kg pakain', null, (feedKg/50).toFixed(1)+' sako ng 50 kg')+
-      kpi(mkt > 0 ? php(profit,0) : '—', mkt > 0 ? (profit >= 0 ? 'Tantiyang kita' : 'Tantiyang lugi') : 'Kita', mkt > 0 ? profit >= 0 : null,
-          mkt > 0 ? 'ROI '+(profit/total*100).toFixed(1)+'%' : 'ilagay ang presyo sa merkado')+
-    '</div>'+
-    '<div class="tw mt"><table class="kvt"><tbody>'+
-      '<tr><td>Biik</td><td class="num">'+php(pigCost)+'</td></tr>'+
-      '<tr><td>Pakain <span class="tiny muted">('+f1(feedKg)+' kg × '+php(feedP)+')</span></td><td class="num">'+php(feedCost)+'</td></tr>'+
-      '<tr><td>Iba pa</td><td class="num">'+php(other)+'</td></tr>'+
-      '<tr><td><b>Kabuuang puhunan</b></td><td class="num"><b>'+php(total)+'</b></td></tr>'+
-      '<tr><td>Ibebenta <span class="tiny muted">('+f1(alive)+' ulo × '+f1(target)+' kg)</span></td><td class="num">'+f1(sellKg)+' kg</td></tr>'+
-    '</tbody></table></div>'+
-    '<div class="note mt"><strong>Halaga ng magandang FCR</strong>Bawat 0.1 na baba ng FCR ay tipid na <b class="mono">'+php(save01)+'</b> kada ulo, '+
-      'o <b class="mono">'+php(save01*alive,0)+'</b> sa buong batch.</div>';
-}
-
 /* ---------------- print ---------------- */
 function printAnalysis(){
   var src = document.getElementById('tab-analysis');
@@ -5153,13 +4980,13 @@ function econReportData(){
   var rows = mine(DB.batches).map(function(B){
     var E = batchEcon(B, P);
     return (all ? [farmOf(B.farmerId)] : []).concat([B.name, fmtDate(B.start), E.headStart, E.headNow, E.soldHead,
-      E.mort.toFixed(1)+'%', E.adg !== null ? Math.round(E.adg) : '', E.fcr ? E.fcr.toFixed(2) : '',
+      E.mort.toFixed(1)+'%',
       E.costToDate.toFixed(2), E.projCost.toFixed(2), E.be ? E.be.toFixed(2) : '', E.beHead ? E.beHead.toFixed(2) : '',
       E.revenueSold.toFixed(2), E.hasPrice ? E.profit.toFixed(2) : '']);
   });
-  return {title:'Pagsusuri ng palakihin (break-even, ADG, FCR)',
-    cols:(all ? ['Babuyan'] : []).concat(['Batch','Simula','Ulo sa umpisa','Ulo ngayon','Naibenta','Namatay','ADG g/araw','FCR',
-      'Gastos hanggang ngayon ₱','Gastos sa benta ₱','Break-even ₱/kg','Break-even ₱/ulo','Benta ₱','Kita ₱']), rows:rows};
+  return {title:'Kuwenta ng palakihin (gastos, presyong walang lugi, kita)',
+    cols:(all ? ['Babuyan'] : []).concat(['Batch','Simula','Ulo sa umpisa','Ulo ngayon','Naibenta','Namatay',
+      'Gastos hanggang ngayon ₱','Gastos hanggang benta ₱','Presyong walang lugi ₱/kg','Gastos kada baboy ₱','Benta ₱','Kita ₱']), rows:rows};
 }
 
 function ledgerReportData(){
@@ -5488,7 +5315,7 @@ function renderGuide(){
        ['Pagwawalay','28–30 araw, 7 kg'],
        ['Market ng weanling','45 araw'],
        ['Timbang ng magandang biik sa 60 araw','18–23 kg'],
-       ['Target ADG (hybrid)','mahigit 650 g/araw'],
+       ['Dagdag na timbang kada araw (hybrid)','mahigit 650 gramo'],
        ['Edad ng dumalaga bago ipakasta','8 buwan / 130 kg']
       ].map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td class="mono right nowrap"><b>'+esc(r[1])+'</b></td></tr>'; }).join('')+
       '</tbody></table></div></div>'+
@@ -6637,7 +6464,7 @@ function renderReports(){
     '<div class="f2">'+
       '<div class="field"><label for="rpType">Uri ng ulat</label><select id="rpType" onchange="RPT=this.value;renderReports()">'+
         [['tasks','Iskedyul ng gawain'],['sows','Inahin at pagpapakasta'],['litters','Panganganak at biik'],
-         ['batches','Palakihing baboy'],['econ','Pagsusuri: break-even, ADG, FCR'],['ledger','Gastos, kita at puhunan'],['health','Tala ng kalusugan'],['history','Kasaysayan ng babuyan']]
+         ['batches','Palakihing baboy'],['econ','Kuwenta ng palakihin: gastos at kita'],['ledger','Gastos, kita at puhunan'],['health','Tala ng kalusugan'],['history','Kasaysayan ng babuyan']]
         .map(function(o){ return '<option value="'+o[0]+'"'+(RPT===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+
       '</select></div>'+
       '<div class="field"'+(RPT==='tasks'?'':' style="visibility:hidden"')+'><label for="rpRange">Saklaw</label>'+
@@ -6715,9 +6542,9 @@ function reportData(){
     var rows4 = mine(DB.batches).map(function(B){
       var kg = estWeight(B);
       return fx(B).concat([B.name, fmtDate(B.start), num(B.head), num(B.startKg).toFixed(1),
-        kg.toFixed(1), phaseFor(kg).name, rationFor(kg).toFixed(1), (rationFor(kg)*num(B.head)).toFixed(1), num(B.adg)]);
+        kg.toFixed(1), phaseFor(kg).name, rationFor(kg).toFixed(1), (rationFor(kg)*num(B.head)).toFixed(1)]);
     });
-    return {title:'Palakihing baboy', cols:pre.concat(['Batch','Simula','Ulo','Kg simula','Kg ngayon','Pakain','Kg/ulo/araw','Kg kada araw','ADG g/araw']), rows:rows4};
+    return {title:'Palakihing baboy', cols:pre.concat(['Batch','Simula','Ulo','Kg simula','Kg ngayon','Pakain','Kg/ulo/araw','Kg kada araw']), rows:rows4};
   }
   if(RPT === 'health'){
     var rows5 = mine(DB.health).sort(function(a,b){ return a.date<b.date?1:-1; }).map(function(r){
