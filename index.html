@@ -572,6 +572,30 @@ td.neg{color:var(--red)}
 .reco-s{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}
 .reco-s li{margin:2px 0}
 @media print{.viz-tip{display:none}}
+
+.lx-where{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+@media(max-width:520px){.lx-where{grid-template-columns:1fr}}
+.lx-w{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--ink)}
+.lx-w b{display:block;font-size:15px}
+.lx-w span{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
+.lx-w[aria-pressed="true"]{border-color:var(--pine);background:var(--pine-l,#E7F0EA);box-shadow:0 0 0 2px rgba(30,90,63,.15) inset}
+.lx-chips{margin-bottom:12px}
+.lx-sect{border-top:1px solid var(--line2);padding-top:12px}
+
+.sch-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.sch-row.off .sch-t{color:var(--muted);text-decoration:line-through}
+.sch-on{margin:8px 0 0;flex:0 0 auto}
+.sch-on input{width:20px;height:20px;accent-color:var(--pine)}
+.sch-t{width:100%;font-weight:600}
+.sch-d{width:100%;margin-top:6px;font-size:13px}
+.sch-day{flex:0 0 74px}
+.sch-day label{font-size:10.5px;margin-bottom:2px}
+.sch-day input{width:100%;text-align:center}
+.sch-sp{flex:0 0 30px}
+.sch-rep{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px}
+.sch-rep label{display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;margin:0;color:var(--ink2)}
+.sch-rep input{width:72px;padding:6px 8px}
+.sch-rep input[type=date]{width:150px}
 </style>
 </head>
 <body>
@@ -1396,6 +1420,7 @@ function blankDB(){
     health:[],           // {id,farmerId,subject,subjectId,date,dz,signs,treat,withdraw,notes}
     biosec:{},           // {farmerId:{k:bool,...,updated}}
     ledger:{},           // {farmerId:{entryId: entry | null}} — farm expenses, income, assets
+    sched:{},            // {farmerId:{itemId: override | null}} — the farm's own activity schedule
     notices:[],          // {id,date,title,body,by}
     history:[]           // {id,farmerId,date,what,detail}
   };
@@ -2038,6 +2063,242 @@ function logH(farmerId, what, detail){
   DB.history.push({id:uid('h'), farmerId:farmerId, date:todayStr(), stamp:new Date().toISOString(), what:what, detail:detail||''});
 }
 /* ================================================================
+   FARM SCHEDULE — each farm can change the day of every activity
+   (e.g. walay sa araw 30, iron sa araw 2), turn activities off, and
+   add its own, once or repeating. Stored per farm in DB.sched and
+   synced item by item through state/main, like the ledger.
+     DB.sched[farmerId][itemId] = override | null
+   Built-in items keep their old task keys, so ticks already made stay.
+   ================================================================ */
+var SCH_GROUPS = [
+  {k:'sow',  t:'Inahin',        from:'mula sa araw ng kasta',      max:150, list:function(){ return SOW_PROTOCOL; }},
+  {k:'pig',  t:'Biik',          from:'mula sa araw ng panganganak', max:120, list:function(){ return PIGLET_PROTOCOL; }},
+  {k:'fat',  t:'Palakihin',     from:'mula sa araw ng pagdating',   max:240, list:function(){ return FAT_PROTOCOL; }},
+  {k:'farm', t:'Buong babuyan', from:'mula sa petsang pipiliin',    max:0,   list:function(){ return []; }}
+];
+/* heat checks and farrowing follow the sow's body, not the farm's choice */
+var SCH_LOCKED = {sow_0:1, sow_h2:1, sow_5:1};
+/* moving to the nursery follows weaning (3 days after) unless set on its own */
+var SCH_AFTER_WEAN = {pig_6:3};
+
+function schGroup(k){ return SCH_GROUPS.filter(function(g){ return g.k === k; })[0]; }
+function schBuiltinId(grp, p, i){ return grp + '_' + (grp === 'sow' && p.k !== undefined ? p.k : i); }
+function schMap(fid){ DB.sched = DB.sched || {}; return DB.sched[fid] || {}; }
+function schPut(fid, id, v){
+  DB.sched = DB.sched || {};
+  (DB.sched[fid] = DB.sched[fid] || {})[id] = v;
+  markPending(fid, 's:'+id);
+}
+function cleanSched(v, id, fid){
+  if(!v || typeof v !== 'object' || !safeId(id)) return null;
+  var str = function(x, n){ return typeof x === 'string' ? x.slice(0, n) : ''; };
+  var grp = ['sow','pig','fat','farm'].indexOf(v.grp) >= 0 ? v.grp : 'fat';
+  var int = function(x, lo, hi){ x = Math.round(num(x)); return Math.max(lo, Math.min(hi, x)); };
+  return {id:id, grp:grp, on:v.on !== false, custom:!!v.custom,
+    off: v.off === null || v.off === undefined || v.off === '' ? null : int(v.off, 0, 400),
+    t:str(v.t, 80), d:str(v.d, 300), rep:int(v.rep, 0, 365), times:int(v.times || 1, 1, 24),
+    start: /^\d{4}-\d{2}-\d{2}$/.test(v.start || '') ? v.start : ''};
+}
+
+/* the schedule a farm actually follows, for one group */
+function schedFor(fid, grp){
+  var m = schMap(fid), out = [], G = schGroup(grp);
+  var list = G.list();
+  var weanDflt = 28, weanOff = weanDflt;
+  if(grp === 'pig'){
+    var w = m.pig_5;
+    if(w && w.on !== false && w.off !== null && w.off !== undefined) weanOff = w.off;
+  }
+  list.forEach(function(p, i){
+    var id = schBuiltinId(grp, p, i), ov = m[id];
+    if(ov && ov.on === false) return;
+    var off = p.off, own = ov && ov.off !== null && ov.off !== undefined && !SCH_LOCKED[id];
+    if(own) off = ov.off;
+    else if(SCH_AFTER_WEAN[id] !== undefined && weanOff !== weanDflt) off = weanOff + SCH_AFTER_WEAN[id];
+    out.push({id:id, key:grp === 'sow' && p.k !== undefined ? String(p.k) : String(i), off:off, cat:p.cat,
+      t:(ov && ov.t) || p.t, d:(ov && ov.d) || p.d,
+      win: off !== p.off ? 'Araw '+off+' (iskedyul ng babuyan)' : (p.win || ''), changed: off !== p.off});
+  });
+  Object.keys(m).forEach(function(id){
+    var c = m[id];
+    if(!c || !c.custom || c.grp !== grp || c.on === false) return;
+    var n = c.rep > 0 ? Math.max(1, c.times) : 1;
+    for(var k = 0; k < n; k++){
+      out.push({id:id, key:id + (k ? ':'+k : ''), off:num(c.off) + k*num(c.rep), cat:'custom',
+        t:c.t + (n > 1 ? ' ('+(k+1)+'/'+n+')' : ''), d:c.d || 'Sariling gawain ng babuyan.',
+        win:c.rep > 0 ? 'Tuwing '+c.rep+' araw' : '', custom:true});
+    }
+  });
+  return out.sort(function(a,b){ return a.off - b.off; });
+}
+
+/* farm-wide activities (not tied to an animal): dates near today only */
+function farmTasks(fid, live){
+  var m = schMap(fid), t = todayStr();
+  Object.keys(m).forEach(function(id){
+    var c = m[id];
+    if(!c || !c.custom || c.grp !== 'farm' || c.on === false || !c.start) return;
+    var step = num(c.rep), n0 = 0;
+    if(step > 0){
+      var since = daysBetween(c.start, addDays(t, -14));
+      n0 = Math.max(0, Math.ceil(since / step));
+    }
+    for(var n = n0; n < n0 + 8; n++){
+      var due = addDays(c.start, n * step);
+      if(n > 0 && step <= 0) break;
+      if(due > addDays(t, 45)) break;
+      var key = 'fa:'+id+':'+n;
+      live[key] = 1;
+      putTask({farmerId:fid, ref:'farm', refId:fid, autoKey:key, cat:'custom',
+        title:c.t, note:c.d || 'Sariling gawain ng babuyan.', win:step > 0 ? 'Tuwing '+step+' araw' : '', due:due, auto:true});
+      if(step <= 0) break;
+    }
+  });
+}
+
+/* ---------------- editor ---------------- */
+var SCH = null;
+function openSchedule(grp){
+  var fid = scopeId();
+  if(!fid) return toast('Pumili muna ng babuyan sa itaas.','bad');
+  var m = schMap(fid), items = {};
+  Object.keys(m).forEach(function(id){ if(m[id]) items[id] = JSON.parse(JSON.stringify(m[id])); });
+  SCH = {fid:fid, grp:grp || (SCH && SCH.grp) || 'pig', items:items, gone:{}};
+  openModal('Iskedyul ng babuyan', '<div id="schBox"></div>',
+    '<button class="btn ghost" onclick="closeModal()">Kanselahin</button>'+
+    '<button class="btn" onclick="saveSchedule()">I-save</button>');
+  schRender();
+}
+function schSetGrp(g){ schCollect(); SCH.grp = g; schRender(); }
+function schRow(id){ return SCH.items[id] || (SCH.items[id] = {id:id, grp:SCH.grp, on:true, custom:false, off:null, t:'', d:'', rep:0, times:1, start:''}); }
+function schRender(){
+  var box = document.getElementById('schBox'); if(!box) return;
+  var G = schGroup(SCH.grp), h = '';
+  h += '<p class="small muted" style="margin-top:0">Baguhin ang araw ng bawat gawain ayon sa inyong babuyan. '+
+    'Ang mga paalala sa Ngayong Araw ay susunod dito.</p>';
+  h += '<div class="chips" role="group" style="margin-bottom:12px">'+SCH_GROUPS.map(function(g){
+    return '<button type="button" class="chip" aria-pressed="'+(g.k === SCH.grp)+'" onclick="schSetGrp(\''+g.k+'\')">'+esc(g.t)+'</button>';
+  }).join('')+'</div>';
+  h += '<div class="eyebrow" style="margin-bottom:8px">'+esc(G.t)+' — araw '+esc(G.from)+'</div>';
+
+  if(SCH.grp !== 'farm'){
+    G.list().forEach(function(p, i){
+      var id = schBuiltinId(SCH.grp, p, i), r = SCH.items[id] || {}, lock = SCH_LOCKED[id];
+      var on = r.on !== false, off = r.off !== null && r.off !== undefined ? r.off : p.off;
+      var changed = !lock && (off !== p.off || (r.t && r.t !== p.t) || !on);
+      h += '<div class="sch-row'+(on ? '' : ' off')+'">'+
+        '<label class="sch-on" title="Gamitin"><input type="checkbox" id="sc_on_'+id+'"'+(on ? ' checked' : '')+(lock ? ' disabled' : '')+'></label>'+
+        '<div class="grow"><input type="text" class="sch-t" id="sc_t_'+id+'" maxlength="80" value="'+esc(r.t || p.t)+'"'+(lock ? ' disabled' : '')+'>'+
+          '<div class="tiny muted">'+(lock ? 'Hindi mababago: sumusunod sa katawan ng inahin.' : 'Karaniwan: araw '+p.off+(SCH_AFTER_WEAN[id] !== undefined ? ' (3 araw pagkawalay)' : ''))+'</div></div>'+
+        '<div class="sch-day"><label for="sc_off_'+id+'">Araw</label><input type="number" id="sc_off_'+id+'" min="0" max="'+G.max+'" inputmode="numeric" value="'+off+'"'+(lock ? ' disabled' : '')+'></div>'+
+        (changed ? '<button type="button" class="btn xs ghost" title="Ibalik sa karaniwan" onclick="schReset(\''+id+'\')">↺</button>' : '<span class="sch-sp"></span>')+
+      '</div>';
+    });
+  }
+  var customs = Object.keys(SCH.items).filter(function(id){ var c = SCH.items[id]; return c && c.custom && c.grp === SCH.grp; });
+  if(customs.length || SCH.grp === 'farm') h += '<div class="eyebrow" style="margin:14px 0 8px">Sariling gawain</div>';
+  customs.forEach(function(id){
+    var c = SCH.items[id];
+    h += '<div class="sch-row sch-c">'+
+      '<label class="sch-on"><input type="checkbox" id="sc_on_'+id+'"'+(c.on !== false ? ' checked' : '')+'></label>'+
+      '<div class="grow">'+
+        '<input type="text" class="sch-t" id="sc_t_'+id+'" maxlength="80" placeholder="Hal. Bitamina sa tubig" value="'+esc(c.t)+'">'+
+        '<input type="text" class="sch-d" id="sc_d_'+id+'" maxlength="300" placeholder="Paalala (opsyonal)" value="'+esc(c.d)+'">'+
+        '<div class="sch-rep">'+
+          (SCH.grp === 'farm'
+            ? '<label>Simula <input type="date" id="sc_st_'+id+'" value="'+esc(c.start || todayStr())+'"></label>'
+            : '<label>Araw <input type="number" id="sc_off_'+id+'" min="0" max="'+G.max+'" inputmode="numeric" value="'+esc(c.off === null ? '' : c.off)+'"></label>')+
+          '<label>Ulitin tuwing <input type="number" id="sc_rep_'+id+'" min="0" max="365" inputmode="numeric" value="'+esc(c.rep || '')+'" placeholder="0"> araw</label>'+
+          (SCH.grp !== 'farm' ? '<label>Ilang beses <input type="number" id="sc_n_'+id+'" min="1" max="24" inputmode="numeric" value="'+esc(c.times || 1)+'"></label>' : '')+
+        '</div></div>'+
+      '<button type="button" class="btn xs ghost" style="color:var(--red)" aria-label="Burahin" onclick="schDel(\''+id+'\')">×</button>'+
+    '</div>';
+  });
+  h += '<button type="button" class="btn sm sec mt" onclick="schAdd()">+ Magdagdag ng sariling gawain</button>';
+  if(SCH.grp === 'farm') h += '<div class="tiny muted mt">Hal. linisin ang tangke ng tubig tuwing 30 araw, disinfect ng kulungan tuwing 7 araw, bayad sa kuryente tuwing buwan.</div>';
+  h += '<div class="err" id="schErr"></div>';
+  box.innerHTML = h;
+}
+function schCollect(){
+  if(!SCH) return;
+  var G = schGroup(SCH.grp);
+  var val = function(id){ var e = document.getElementById(id); return e ? e.value : null; };
+  var chk = function(id){ var e = document.getElementById(id); return e ? e.checked : null; };
+  G.list().forEach(function(p, i){
+    var id = schBuiltinId(SCH.grp, p, i);
+    if(SCH_LOCKED[id] || !document.getElementById('sc_t_'+id)) return;
+    var r = schRow(id), off = val('sc_off_'+id), t = (val('sc_t_'+id) || '').trim();
+    r.on = !!chk('sc_on_'+id);
+    r.off = off === '' ? null : Math.round(num(off));
+    r.t = t && t !== p.t ? t : '';
+  });
+  Object.keys(SCH.items).forEach(function(id){
+    var c = SCH.items[id];
+    if(!c || !c.custom || c.grp !== SCH.grp || !document.getElementById('sc_t_'+id)) return;
+    c.on = !!chk('sc_on_'+id);
+    c.t = (val('sc_t_'+id) || '').trim();
+    c.d = (val('sc_d_'+id) || '').trim();
+    c.rep = Math.round(num(val('sc_rep_'+id)));
+    if(SCH.grp === 'farm') c.start = val('sc_st_'+id) || '';
+    else { var o = val('sc_off_'+id); c.off = o === '' ? null : Math.round(num(o)); c.times = Math.round(num(val('sc_n_'+id), 1)) || 1; }
+  });
+}
+function schReset(id){ schCollect(); delete SCH.items[id]; schRender(); }
+function schAdd(){
+  schCollect();
+  var id = uid('sc');
+  SCH.items[id] = {id:id, grp:SCH.grp, on:true, custom:true, off:SCH.grp === 'farm' ? 0 : null, t:'', d:'', rep:SCH.grp === 'farm' ? 30 : 0, times:1, start:todayStr()};
+  schRender();
+  var e = document.getElementById('sc_t_'+id); if(e) e.focus();
+}
+function schDel(id){ schCollect(); delete SCH.items[id]; SCH.gone[id] = 1; schRender(); }
+function schCheck(){
+  var bad = null;
+  Object.keys(SCH.items).forEach(function(id){
+    var c = SCH.items[id], G = schGroup(c.grp);
+    if(bad || !c) return;
+    if(c.custom){
+      if(!c.t) bad = [c.grp, 'Ilagay ang pangalan ng sariling gawain.'];
+      else if(c.grp === 'farm' && !c.start) bad = [c.grp, 'Ilagay ang petsa ng simula ng "'+c.t+'".'];
+      else if(c.grp !== 'farm' && (c.off === null || c.off < 0 || c.off > G.max)) bad = [c.grp, 'Ilagay ang araw (0–'+G.max+') ng "'+c.t+'".'];
+      else if(c.rep < 0 || c.rep > 365) bad = [c.grp, 'Ang pag-ulit ay 0–365 araw.'];
+      else if(c.grp === 'farm' && c.rep > 0 && c.rep < 1) bad = [c.grp, 'Suriin ang pag-ulit.'];
+    } else if(c.off !== null && (c.off < 0 || c.off > G.max)){
+      bad = [c.grp, 'Ang araw ay dapat 0–'+G.max+'.'];
+    }
+  });
+  return bad;
+}
+function saveSchedule(){
+  schCollect();
+  merr('schErr','');
+  var bad = schCheck();
+  if(bad){ if(bad[0] !== SCH.grp){ SCH.grp = bad[0]; schRender(); } return merr('schErr', bad[1]); }
+  var fid = SCH.fid, cur = schMap(fid), n = 0;
+  var dflt = {};
+  SCH_GROUPS.forEach(function(g){ g.list().forEach(function(p, i){ dflt[schBuiltinId(g.k, p, i)] = p; }); });
+  /* built-ins: keep only what differs from the default */
+  Object.keys(dflt).forEach(function(id){
+    var r = SCH.items[id], p = dflt[id];
+    var same = !r || (r.on !== false && (r.off === null || r.off === p.off) && !r.t);
+    var want = same ? null : cleanSched({grp:r.grp, on:r.on, off:r.off === p.off ? null : r.off, t:r.t, custom:false}, id, fid);
+    if(JSON.stringify(cur[id] || null) !== JSON.stringify(want)){ schPut(fid, id, want); n++; }
+  });
+  Object.keys(SCH.items).forEach(function(id){
+    var c = SCH.items[id];
+    if(!c || !c.custom) return;
+    var want = cleanSched(c, id, fid);
+    if(JSON.stringify(cur[id] || null) !== JSON.stringify(want)){ schPut(fid, id, want); n++; }
+  });
+  Object.keys(SCH.gone).forEach(function(id){ if(cur[id]){ schPut(fid, id, null); n++; } });
+  closeModal();
+  if(!n) return toast('Walang binago.');
+  logH(fid, 'Binago ang iskedyul ng babuyan', n+' pagbabago');
+  saveDB(); refresh();
+  toast('Na-save ang iskedyul. Inayos na ang mga paalala.','good');
+}
+
+/* ================================================================
    TASK ENGINE — every reminder in the app is derived, not typed
    ================================================================ */
 var TASK_IDX = null, TASK_IDX_ARR = null, TASKS_CHANGED = false;
@@ -2066,7 +2327,8 @@ function putTask(o){
 }
 
 function syncAutoTasks(){
-  var live = {};
+  var live = {}, SC = {};
+  function sched(fid, grp){ var k = fid+'|'+grp; return SC[k] || (SC[k] = schedFor(fid, grp)); }
 
   /* --- SOWS: from each breeding --- */
   DB.breedings.forEach(function(b){
@@ -2074,9 +2336,9 @@ function syncAutoTasks(){
     if(b.result === 'not-pregnant' || b.result === 'aborted') return;
     var sow = getSow(b.sowId);
     var tag = sow ? sow.tag : '?';
-    SOW_PROTOCOL.forEach(function(p, i){
+    sched(b.farmerId, 'sow').forEach(function(p){
       if(b.result === 'farrowed' && p.off < REPRO.gestation) return; // already done, don't nag
-      var key = 'br:'+b.id+':'+(p.k !== undefined ? p.k : i);
+      var key = 'br:'+b.id+':'+p.key;
       live[key] = 1;
       putTask({farmerId:b.farmerId, ref:'sow', refId:b.sowId, extraId:b.id, autoKey:key,
         cat:p.cat, title:'Inahin '+tag+' — '+p.t, note:p.d, win:p.win||'', due:addDays(b.serviceDate, p.off), auto:true});
@@ -2088,8 +2350,8 @@ function syncAutoTasks(){
     if(L.active === false || !L.farrowDate) return;
     var sow = getSow(L.sowId);
     var tag = sow ? sow.tag : '?';
-    PIGLET_PROTOCOL.forEach(function(p, i){
-      var key = 'li:'+L.id+':'+i;
+    sched(L.farmerId, 'pig').forEach(function(p){
+      var key = 'li:'+L.id+':'+p.key;
       live[key] = 1;
       var t = putTask({farmerId:L.farmerId, ref:'litter', refId:L.id, autoKey:key,
         cat:p.cat, title:'Anak ni '+tag+' — '+p.t, note:p.d, win:p.win||'',
@@ -2110,8 +2372,8 @@ function syncAutoTasks(){
   /* --- FATTENERS: fixed protocol + weight-driven feed transitions --- */
   DB.batches.forEach(function(B){
     if(B.active === false || !B.start) return;
-    FAT_PROTOCOL.forEach(function(p, i){
-      var key = 'ba:'+B.id+':'+i;
+    sched(B.farmerId, 'fat').forEach(function(p){
+      var key = 'ba:'+B.id+':'+p.key;
       live[key] = 1;
       putTask({farmerId:B.farmerId, ref:'batch', refId:B.id, autoKey:key, cat:p.cat,
         title:B.name+' — '+p.t, note:p.d, win:p.win||'', due:addDays(B.start, p.off), auto:true});
@@ -2139,6 +2401,9 @@ function syncAutoTasks(){
       note:'Tantiya batay sa '+adg+' g/araw. Timbangin bago ibenta at kuwentahin ang ADG at FCR sa tab na Palakihin.',
       due:addDays(baseDate, mkDays), auto:true});
   });
+
+  /* farm-wide activities the owner added */
+  Object.keys(DB.sched || {}).forEach(function(fid){ if(findFarmer(fid)) farmTasks(fid, live); });
 
   /* prune auto tasks whose source is gone and that were never done */
   var n0 = DB.tasks.length;
@@ -2209,7 +2474,7 @@ var CAT_LABEL = {
   newborn:'Bagong silang', iron:'Iron', feed:'Pakain', feedchange:'Palit ng pakain',
   castrate:'Kapon', check:'Suri', wean:'Walay', market:'Benta', deworm:'Purga',
   heat:'Landi', preg:'Buntis', prep:'Paghahanda', move:'Lipat', watch:'Bantay',
-  farrow:'Panganganak', vitamin:'Bitamina', vaccine:'Bakuna'
+  farrow:'Panganganak', vitamin:'Bitamina', vaccine:'Bakuna', custom:'Sariling gawain'
 };
 var CAT_CLASS = {
   iron:'b-red', vaccine:'b-red', farrow:'b-amber', heat:'b-yellow', wean:'b-blue',
@@ -2281,7 +2546,8 @@ function renderDash(){
   '</div>';
 
   /* --- action list --- */
-  h += '<div class="sect"><h2>Gawain</h2>';
+  h += '<div class="sect"><div class="row-b"><h2 style="margin:0">Gawain</h2>'+
+    (scopeId() ? '<button class="btn xs sec no-print" onclick="openSchedule()">Baguhin ang iskedyul</button>' : '')+'</div>';
   if(!late.length && !now.length && !week.length){
     h += '<div class="card"><div class="empty"><strong>Walang nakatakdang gawain</strong>'+
       (sows.length||batches.length
@@ -2683,7 +2949,7 @@ function renderLitters(){
 
   if(!ls.length){
     h += '<div class="card mt"><div class="empty"><strong>Wala pang naitalang panganganak</strong>'+
-      'Kapag nanganak ang inahin, itala ito rito. Awtomatikong bubuo ang app ng buong iskedyul: iron, creep feed, kapon, walay, at market day.</div></div>';
+      'Kapag nanganak ang inahin, itala ito rito. Awtomatikong bubuo ang app ng buong iskedyul: iron, creep feed, kapon, walay, at market day. '+(scopeId() ? '<a href="#" onclick="openSchedule(\'pig\');return false">Baguhin ang mga araw</a>' : '')+'</div></div>';
   } else {
     h += ls.map(litterCard).join('');
   }
@@ -3011,6 +3277,7 @@ function saveBatch(id){
   if(mval('baPig') !== '' || B.pigletPrice) B.pigletPrice = num(mval('baPig'));
   var soldH = sum(B.sales || [], function(x){ return x.head; });
   if(!B.headStart || B.headStart < B.head + soldH) B.headStart = B.head + soldH;
+  if(B.farmerId) headMark(B);     // the typed count is the new baseline
   if(!id){ B.curKg = B.startKg; B.curKgDate = st; B.feedKg = 0; DB.batches.push(B); }
   logH(sid, id?'Na-edit ang batch':'Nagdagdag ng batch', n+' — '+B.head+' ulo');
   saveDB(); closeModal(); refresh();
@@ -3110,7 +3377,7 @@ var COST_PARTS = [
   {k:'util',   t:'Kuryente/tubig',  c:'var(--amber)'},
   {k:'trans',  t:'Transportasyon',  c:'#7B6A9B'},
   {k:'other',  t:'Iba pa',          c:'var(--muted)'},
-  {k:'share',  t:'Hati sa kulungan, kuryente, atbp.', c:'#8A9A5B'}
+  {k:'share',  t:'Hati sa buwanang gastos at kulungan', c:'#8A9A5B'}
 ];
 /* common targets for hybrid pigs (ITCPH guides + standard industry benchmarks) */
 var TARGETS = {
@@ -3147,6 +3414,26 @@ function setEconPref(key, val){
   if(CUR_TAB === 'analysis') renderAnalysis();
 }
 
+/* ---------------- head count across phones ----------------
+   A batch's head count goes down with every sale (B.sales) and every death
+   recorded in the expense form (ledger "Namatay"). B.evN remembers how many
+   of those heads the stored count already reflects. When another phone's sale
+   or death arrives, the difference is taken off here, so a death on one phone
+   and a sale on another at the same time are both counted. */
+function batchEvents(B){
+  return sum(B.sales || [], function(x){ return x.head; }) +
+    sum(ledgerAll(B.farmerId).filter(function(e){ return e.k === 'exp' && e.cat === 'dead' && e.bid === B.id; }), function(e){ return e.head; });
+}
+function headBase(B){ if(B.evN === undefined || B.evN === null) B.evN = batchEvents(B); }
+function headMark(B){ B.evN = batchEvents(B); }
+function reconcileHeads(){
+  DB.batches.forEach(function(B){
+    if(B.evN === undefined || B.evN === null) return;
+    var ev = batchEvents(B), d = ev - num(B.evN);
+    if(d){ B.head = Math.max(0, num(B.head) - d); B.evN = ev; }
+  });
+}
+
 /* ---------------- batch economics ---------------- */
 function feedEatenEstimate(B, fromKg, days, head){
   /* ITCPH restricted-feeding table, day by day */
@@ -3179,7 +3466,9 @@ function batchEcon(B, prefs){
   var startKg = num(B.startKg, 18), startMass = startKg*E.headStart;
 
   /* recorded costs */
-  var c = {piglet: num(B.pigletPrice)*E.headStart, feed:0, vet:0, labor:0, util:0, trans:0, other:0, share:0};
+  /* piglets bought through the expense form replace the batch's piglet price */
+  E.lxPiglet = lxe.some(function(e){ return e.cat === 'piglet'; });
+  var c = {piglet: E.lxPiglet ? 0 : num(B.pigletPrice)*E.headStart, feed:0, vet:0, labor:0, util:0, trans:0, other:0, share:0};
   var feedAmt = 0, feedKgBought = 0;
   exps.forEach(function(x){
     var k = c.hasOwnProperty(x.type) ? x.type : 'other';
@@ -3261,6 +3550,8 @@ function batchEcon(B, prefs){
   E.roi = E.projCost > 0 ? E.profit/E.projCost*100 : null;
   E.avgSale = E.soldKg > 0 ? E.revenueSold/E.soldKg : null;
   E.hasCosts = num(B.pigletPrice) > 0 || exps.length > 0 || c.share > 0;
+  /* money already spent on the pigs that died (part of the costs above, not extra) */
+  E.deadLoss = E.headStart > 0 ? E.lost * E.costToDate / E.headStart : 0;
   return E;
 }
 
@@ -3394,6 +3685,7 @@ function batchAnalysisHtml(E){
         : '')+
       '<tr><td>Gastos kada ulo <span class="tiny muted">(hanggang benta)</span></td><td class="num">'+(E.beHead ? php(E.beHead) : '—')+'</td></tr>'+
       (E.feedCostPerKgGain ? '<tr><td>Halaga ng pakain kada kilong ibinigat <span class="tiny muted">(FCR × presyo)</span></td><td class="num">'+php(E.feedCostPerKgGain)+'</td></tr>' : '')+
+      (E.lost ? '<tr><td>Nawalang puhunan sa '+E.lost+' namatay <span class="tiny muted">(kasama na sa gastos)</span></td><td class="num" style="color:var(--red)">'+php(E.deadLoss,0)+'</td></tr>' : '')+
       (E.soldHead ? '<tr><td>Naibenta</td><td class="num">'+E.soldHead+' ulo · '+f1(E.soldKg)+' kg · '+php(E.revenueSold,0)+'</td></tr>' : '')+
     '</tbody></table></div>';
   } else {
@@ -3416,6 +3708,14 @@ function openEcon(id){
       (x.note ? '<div class="tiny muted">'+esc(x.note)+'</div>' : '')+'</td>'+
       '<td class="num">'+php(x.amt)+'</td><td><button class="btn xs ghost" style="color:var(--red)" onclick="delEcon(\''+id+'\',\'exp\',\''+x.id+'\')">×</button></td></tr>';
   });
+  ledgerAll(B.farmerId).filter(function(e){ return e.k === 'exp' && e.bid === id; })
+    .sort(function(a,b){ return a.date < b.date ? 1 : -1; }).forEach(function(e){
+    rows += '<tr><td class="mono">'+fmtDate(e.date)+'</td><td>'+(e.cat === 'dead' ? '<span class="badge b-red">Namatay</span> ' : '')+esc(lxT(LX_CATS, e.cat))+
+      (e.cat === 'feed' && e.kg ? ' <span class="tiny muted">'+f1(e.bags)+' sako · '+f1(e.kg)+' kg</span>' : '')+
+      (e.head ? ' <span class="tiny muted">'+e.head+' ulo</span>' : '')+
+      (e.note ? '<div class="tiny muted">'+esc(e.note)+'</div>' : '')+'</td>'+
+      '<td class="num">'+php(e.amt)+'</td><td><button class="btn xs ghost" style="color:var(--red)" aria-label="Burahin" onclick="delLedger(\''+e.farmerId+'\',\''+e.id+'\')">×</button></td></tr>';
+  });
   (B.sales || []).slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; }).forEach(function(s){
     rows += '<tr><td class="mono">'+fmtDate(s.date)+'</td><td><span class="badge b-green">Benta</span> '+num(s.head)+' ulo · '+f1(s.kg)+' kg × '+php(s.price)+
       (s.buyer ? '<div class="tiny muted">'+esc(s.buyer)+'</div>' : '')+'</td>'+
@@ -3430,7 +3730,7 @@ function openEcon(id){
         '<div class="hint">Ngayon: '+E.headNow+' ulo. Ang kulang ay bibilangin na namatay o nawala.</div></div>'+
       '<div class="field"><label for="ecPig">Presyo ng biik kada ulo (₱)</label>'+
         '<input id="ecPig" type="number" min="0" step="50" value="'+esc(B.pigletPrice || '')+'" placeholder="Hal. 4500">'+
-        '<div class="hint">Kung sariling anak, ilagay ang halaga kung ibebenta mo ito.</div></div>'+
+        '<div class="hint">'+(E.lxPiglet ? 'Ginagamit ang naitalang biniling biik sa halip nito.' : 'Kung sariling anak, ilagay ang halaga kung ibebenta mo ito. Kung binili, pwede ring itala sa Gastos → Biik.')+'</div></div>'+
     '</div>'+
     '<div class="field"><label for="ecSrc">Saan galing ang biik</label><select id="ecSrc">'+
       '<option value=""'+(B.src !== 'own' ? ' selected' : '')+'>Binili</option>'+
@@ -3438,20 +3738,9 @@ function openEcon(id){
       '<div class="hint">Kung sariling anak, ang presyo ng biik ay kita ng inahin at gastos ng palakihin.</div></div>'+
     '<div class="row"><button class="btn sm sec" onclick="saveEconBase(\''+id+'\')">I-save</button></div>'+
 
-    '<h4 class="eyebrow mt2">Magdagdag ng gastos</h4>'+
-    '<div class="f2">'+
-      '<div class="field"><label for="exType">Uri</label><select id="exType" onchange="document.getElementById(\'exKgWrap\').className=this.value===\'feed\'?\'field\':\'field hide\'">'+
-        EXP_TYPES.map(function(e){ return '<option value="'+e.k+'">'+esc(e.t)+'</option>'; }).join('')+'</select></div>'+
-      '<div class="field"><label for="exDate">Petsa</label><input id="exDate" type="date" value="'+todayStr()+'"></div>'+
-    '</div>'+
-    '<div class="f2">'+
-      '<div class="field"><label for="exAmt">Halaga (₱)</label><input id="exAmt" type="number" min="0" step="0.01"></div>'+
-      '<div class="field" id="exKgWrap"><label for="exKg">Dami ng pakain (kg)</label><input id="exKg" type="number" min="0" step="0.5" placeholder="Hal. 50 kada sako">'+
-        '<div class="hint">Para makuha ang tunay na presyo kada kilo.</div></div>'+
-    '</div>'+
-    '<div class="field"><label for="exNote">Tala</label><input id="exNote" type="text" placeholder="Hal. 2 sako grower, Agrivet ni Juan"></div>'+
-    '<div class="err" id="exErr"></div>'+
-    '<div class="row"><button class="btn sm" onclick="addExpense(\''+id+'\')">+ Idagdag ang gastos</button></div>'+
+    '<h4 class="eyebrow mt2">Gastos ng batch</h4>'+
+    '<div class="row"><button class="btn sm" onclick="openLedgerForm(\'exp\',{w:\'fat\',bid:\''+id+'\'})">+ Itala ang gastos (pakain, biik, biologics, namatay)</button></div>'+
+    '<div class="hint">Ang kuryente, tubig, sahod at transportasyon ay itala bilang "Buwanang gastos" sa Pagsusuri. Awtomatiko itong hinahati sa mga batch.</div>'+
 
     '<h4 class="eyebrow mt2">Magtala ng benta</h4>'+
     '<div class="f2">'+
@@ -3509,9 +3798,10 @@ function addSale(id){
   if(kg/hd < 20 || kg/hd > 250) return merr('slErr','Suriin ang timbang: '+f1(kg/hd)+' kg kada ulo.');
   if(pr <= 0) return merr('slErr','Ilagay ang presyo kada kilo.');
   if(!d) return merr('slErr','Kailangan ang petsa.');
-  econTouch(B);
+  econTouch(B); headBase(B);
   B.sales = (B.sales || []).concat([{id:uid('v'), date:d, head:hd, kg:kg, price:pr, buyer:mval('slBuyer')}]);
   B.head = num(B.head) - hd;
+  headMark(B);
   logH(B.farmerId,'Nagbenta', B.name+' — '+hd+' ulo, '+f1(kg)+' kg × '+php(pr));
   saveDB(); refresh(); openEcon(id);
   toast('Naitala ang benta: '+php(kg*pr,0),'good',5000);
@@ -3521,7 +3811,8 @@ function delEcon(id, list, eid){
   confirmBox('Burahin ang tala','Aalisin ang talang ito sa batch na <b>'+esc(B.name)+'</b>.','Burahin', function(){
     var arr = B[list] || [], gone = null;
     B[list] = arr.filter(function(x){ if(x.id === eid){ gone = x; return false; } return true; });
-    if(list === 'sales' && gone) B.head = num(B.head) + num(gone.head);
+    if(list === 'sales' && gone){ headBase(B); B.head = num(B.head) + num(gone.head); }
+    if(list === 'sales') headMark(B);
     logH(B.farmerId,'Binura ang tala ng '+(list==='sales'?'benta':'gastos'), B.name);
     saveDB(); refresh(); openEcon(id);
   });
@@ -3556,10 +3847,12 @@ var LX_CATS = [
   {k:'feed',  t:'Pakain'},
   {k:'elec',  t:'Kuryente'},
   {k:'water', t:'Tubig'},
-  {k:'labor', t:'Trabaho / sahod'},
+  {k:'labor', t:'Sahod / trabaho'},
   {k:'trans', t:'Transportasyon'},
-  {k:'vet',   t:'Gamot, bakuna, bitamina'},
-  {k:'ess',   t:'Iba pang kailangan (disinfectant, sabon, gamit)'},
+  {k:'vet',   t:'Biologics (bakuna, gamot, bitamina)'},
+  {k:'piglet',t:'Biik (binili)'},
+  {k:'dead',  t:'Namatay'},
+  {k:'ess',   t:'Iba pang kailangan (disinfectant, sabon)'},
   {k:'other', t:'Iba pa'}
 ];
 var LX_FEEDS = [['booster','Booster'],['prestarter','Pre-starter'],['starter','Starter'],['grower','Grower'],
@@ -3580,12 +3873,12 @@ var FS_COST = [
   {k:'piglet', t:'Biik (binili o sariling anak)'},
   {k:'amort',  t:'Amortization ng inahin/barako'},
   {k:'feed',   t:'Pakain'},
-  {k:'vet',    t:'Gamot, bakuna, bitamina'},
+  {k:'vet',    t:'Biologics (bakuna, gamot, bitamina)'},
   {k:'elec',   t:'Kuryente'},
   {k:'water',  t:'Tubig'},
   {k:'util',   t:'Kuryente at tubig'},
   {k:'depr',   t:'Depreciation ng kulungan at gamit'},
-  {k:'labor',  t:'Trabaho / sahod'},
+  {k:'labor',  t:'Sahod / trabaho'},
   {k:'trans',  t:'Transportasyon'},
   {k:'ess',    t:'Iba pang kailangan'},
   {k:'other',  t:'Iba pa'}
@@ -3627,7 +3920,7 @@ function cleanLedger(v, id, fid){
     bid: safeId(v.bid) ? v.bid : '', feed:str(v.feed, 20),
     bags:num(v.bags), kgBag:num(v.kgBag), kg:num(v.kg), head:num(v.head),
     amt:num(v.amt), value:num(v.value), salvage:num(v.salvage), years:num(v.years),
-    name:str(v.name, 80), note:str(v.note, 200), by:str(v.by, 60)};
+    name:str(v.name, 80), note:str(v.note, 200), by:str(v.by, 60), mo:v.mo ? 1 : 0};
 }
 
 /* ---------- dates ---------- */
@@ -3669,7 +3962,7 @@ function batchHeads(B){
   return Math.max(num(B.headStart), num(B.head) + sum(B.sales || [], function(s){ return s.head; }));
 }
 var BATCH_EXP_CAT = {feed:'feed', vet:'vet', labor:'labor', util:'util', trans:'trans', other:'other'};
-var LX_TO_PART = {feed:'feed', elec:'util', water:'util', labor:'labor', trans:'trans', vet:'vet', ess:'other', other:'other'};
+var LX_TO_PART = {feed:'feed', elec:'util', water:'util', labor:'labor', trans:'trans', vet:'vet', ess:'other', other:'other', piglet:'piglet', dead:'other'};
 
 /* share of the shared ("buong babuyan") costs that belongs to the
    fattening unit: by feed spending, else by feed eaten per head */
@@ -3796,7 +4089,8 @@ function farmFS(fid, from, to, P){
         cost('fat', BATCH_EXP_CAT[x.type] || 'other', num(x.amt), x.date);
         if(x.type === 'feed') R.feedKg += num(x.kg);
       });
-      if(inP(B.start) && num(B.pigletPrice) > 0){
+      var lxPig = (fatAlloc().byBid[B.id] || []).some(function(e){ return e.cat === 'piglet'; });
+      if(inP(B.start) && num(B.pigletPrice) > 0 && !lxPig){
         var pc = num(B.pigletPrice) * batchHeads(B);
         /* own piglets: a cost of the fattening unit and income of the sow unit,
            so it is left out of the farm's monthly cash chart */
@@ -3875,6 +4169,8 @@ function fatMetrics(econs, R, P){
   M.cycleDays = cyc;
   M.incMonth = M.incCycle !== null && cyc ? M.incCycle / (cyc/30.4) : null;
   M.headsPerCycle = headsPerCycle;
+  M.dead = sum(live, function(E){ return E.lost; });
+  M.deadLoss = sum(live, function(E){ return E.deadLoss; });
   /* stock still in the pen, valued at today's market price */
   M.stockHead = sum(econs.filter(function(E){ return !E.finished; }), function(E){ return E.headNow; });
   M.stockVal = P.mkt ? sum(econs.filter(function(E){ return !E.finished; }), function(E){ return E.headNow*E.kgNow*P.mkt; }) : null;
@@ -3898,117 +4194,222 @@ function marketCalc(P){
 
 /* ---------------- ledger: forms ---------------- */
 function canEditFarm(){ return !(isAdmin() && !scopeId()); }
-function lxUnitOptions(sel){
-  var bs = mine(DB.batches).filter(function(B){ return num(B.head) > 0; });
-  return '<option value="all"'+(sel==='all'?' selected':'')+'>Buong babuyan (hatiin)</option>'+
-    '<option value="sow"'+(sel==='sow'?' selected':'')+'>Inahin at biik</option>'+
-    '<option value="fat"'+(sel==='fat'?' selected':'')+'>Palakihin (lahat ng batch)</option>'+
-    bs.map(function(B){ return '<option value="b:'+esc(B.id)+'">Palakihin — '+esc(B.name)+'</option>'; }).join('');
-}
-function openLedgerForm(kind){
+/* One form for every expense. The owner first picks WHERE the money went:
+     Palakihin  → one batch: pakain, biik, biologics, namatay
+     Buwanan    → whole farm, per month: sahod, kuryente, tubig, transportasyon, biologics
+     Inahin     → sows and piglets: pakain, biologics, iba pa
+   Buildings and equipment are "Puhunan" and always belong to the whole farm. */
+var LX_WHERE = [
+  {k:'fat',   t:'Palakihin',            s:'Pakain, biik, biologics, namatay'},
+  {k:'month', t:'Buwanang gastos',      s:'Sahod, kuryente, tubig, transportasyon, biologics'},
+  {k:'sow',   t:'Inahin at biik',       s:'Pakain, biologics, iba pa'}
+];
+var LX_WHERE_CATS = {
+  fat:   ['feed','piglet','vet','dead'],
+  month: ['labor','elec','water','trans','vet','ess'],
+  sow:   ['feed','vet','other']
+};
+var LXF = {w:'fat', cat:'feed', bid:''};
+
+function lxCatLabel(k){ return lxT(LX_CATS, k); }
+function lxBatches(){ return mine(DB.batches).filter(function(B){ return B.active !== false && num(B.head) > 0; }); }
+function curYM(){ return todayStr().slice(0, 7); }
+
+function openLedgerForm(kind, preset){
   var sid = scopeId();
   if(!sid) return toast('Pumili muna ng babuyan sa itaas.','bad');
-  var body = '', title = '';
   if(kind === 'exp'){
-    title = 'Itala ang gastos';
-    body =
-      '<div class="f2">'+
-        '<div class="field"><label for="lxCat">Uri ng gastos</label><select id="lxCat" onchange="lxToggle()">'+
-          LX_CATS.map(function(c){ return '<option value="'+c.k+'">'+esc(c.t)+'</option>'; }).join('')+'</select></div>'+
-        '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" value="'+todayStr()+'"></div>'+
-      '</div>'+
-      '<div class="field"><label for="lxUnit">Para saan</label><select id="lxUnit">'+lxUnitOptions('all')+'</select>'+
-        '<div class="hint">Kapag para sa isang batch, papasok ito sa FCR at break-even ng batch na iyon.</div></div>'+
-      '<div id="lxFeedBox">'+
-        '<div class="field"><label for="lxFeed">Uri ng pakain</label><select id="lxFeed">'+
-          LX_FEEDS.map(function(f){ return '<option value="'+f[0]+'">'+esc(f[1])+'</option>'; }).join('')+'</select></div>'+
-        '<div class="f3">'+
-          '<div class="field"><label for="lxBags">Ilang sako</label><input id="lxBags" type="number" min="0" step="0.5" oninput="lxCalc()"></div>'+
-          '<div class="field"><label for="lxKgBag">Kg kada sako</label><input id="lxKgBag" type="number" min="1" step="1" value="50" oninput="lxCalc()"></div>'+
-          '<div class="field"><label for="lxPrice">Presyo kada sako (₱)</label><input id="lxPrice" type="number" min="0" step="1" oninput="lxCalc()"></div>'+
-        '</div>'+
-        '<div class="note" id="lxFeedOut" style="margin-bottom:14px">Ilagay ang bilang ng sako at presyo.</div>'+
-      '</div>'+
-      '<div id="lxAmtBox" class="hide"><div class="field"><label for="lxAmt">Halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01"></div></div>'+
-      '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200" placeholder="Hal. Meralco Nobyembre, Agrivet ni Juan"></div>';
-  } else if(kind === 'inc'){
+    preset = preset || {};
+    LXF = {w:preset.w || LXF.w || 'fat', cat:preset.cat || '', bid:preset.bid || ''};
+    if(LX_WHERE_CATS[LXF.w].indexOf(LXF.cat) < 0) LXF.cat = LX_WHERE_CATS[LXF.w][0];
+    openModal('Itala ang gastos', '<div id="lxForm"></div>',
+      '<button class="btn ghost" onclick="closeModal()">Kanselahin</button>'+
+      '<button class="btn" onclick="saveLedger(\'exp\')">I-save</button>');
+    return lxRender();
+  }
+  var body = '', title = '';
+  if(kind === 'inc'){
     title = 'Itala ang kita';
     body =
       '<div class="f2">'+
-        '<div class="field"><label for="lxCat">Uri ng kita</label><select id="lxCat" onchange="lxToggle()">'+
+        '<div class="field"><label for="lxCat">Uri ng kita</label><select id="lxCat" onchange="lxIncToggle()">'+
           LX_INC.map(function(c){ return '<option value="'+c.k+'">'+esc(c.t)+'</option>'; }).join('')+'</select></div>'+
-        '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" value="'+todayStr()+'"></div>'+
+        '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+todayStr()+'"></div>'+
       '</div>'+
       '<div id="lxHeadBox" class="f2">'+
-        '<div class="field"><label for="lxHead">Ilang ulo</label><input id="lxHead" type="number" min="1" step="1" oninput="lxCalc()"></div>'+
-        '<div class="field"><label for="lxEach">Presyo kada ulo (₱)</label><input id="lxEach" type="number" min="0" step="1" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxHead">Ilang ulo</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxEach">Presyo kada ulo (₱)</label><input id="lxEach" type="number" min="0" step="1" inputmode="decimal" oninput="lxCalc()"></div>'+
       '</div>'+
-      '<div class="field"><label for="lxAmt">Kabuuang halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01"></div>'+
+      '<div class="field"><label for="lxAmt">Kabuuang halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01" inputmode="decimal"></div>'+
       '<div class="hint" style="margin-top:-8px;margin-bottom:12px">Ang benta ng palakihin ay itala sa "Gastos at benta" ng batch para pumasok sa ADG at break-even.</div>'+
       '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200" placeholder="Hal. Mang Ben, 10 biik"></div>';
   } else {
     title = 'Puhunan: kulungan, gamit, inahin';
     body =
-      '<p class="small muted">Gaya ng sa workbook: ang halaga ay hinahati sa bilang ng taon na gagamitin (depreciation). '+
-        'Hal. kulungan ₱25,000 sa 3 taon = ₱8,333 kada taon.</p>'+
+      '<p class="small muted">Ang halaga ay hinahati sa bilang ng taon na gagamitin (depreciation). '+
+        'Hal. kulungan ₱25,000 sa 3 taon = ₱8,333 kada taon. '+
+        '<b>Ang kulungan at gamit ay gastos ng buong babuyan.</b> Ang biniling inahin o barako ay gastos ng inahin.</p>'+
       '<div class="f2">'+
-        '<div class="field"><label for="lxCat">Uri</label><select id="lxCat" onchange="lxToggle()">'+
+        '<div class="field"><label for="lxCat">Uri</label><select id="lxCat">'+
           LX_ASSET.map(function(c){ return '<option value="'+c.k+'">'+esc(c.t)+'</option>'; }).join('')+'</select></div>'+
-        '<div class="field"><label for="lxDate">Petsa ng bili o gawa</label><input id="lxDate" type="date" value="'+todayStr()+'"></div>'+
+        '<div class="field"><label for="lxDate">Petsa ng bili o gawa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+todayStr()+'"></div>'+
       '</div>'+
       '<div class="field"><label for="lxName">Pangalan</label><input id="lxName" type="text" maxlength="80" placeholder="Hal. Kulungan ng palakihin, Inahin S-03"></div>'+
       '<div class="f3">'+
-        '<div class="field"><label for="lxValue">Halaga (₱)</label><input id="lxValue" type="number" min="0" step="1"></div>'+
-        '<div class="field"><label for="lxSalv">Halaga sa dulo (₱)</label><input id="lxSalv" type="number" min="0" step="1" value="0">'+
+        '<div class="field"><label for="lxValue">Halaga (₱)</label><input id="lxValue" type="number" min="0" step="1" inputmode="decimal"></div>'+
+        '<div class="field"><label for="lxSalv">Halaga sa dulo (₱)</label><input id="lxSalv" type="number" min="0" step="1" value="0" inputmode="decimal">'+
           '<div class="hint">Hal. presyo ng inahin kapag kinatay</div></div>'+
-        '<div class="field"><label for="lxYears">Ilang taon gagamitin</label><input id="lxYears" type="number" min="1" max="30" step="1" value="3"></div>'+
+        '<div class="field"><label for="lxYears">Ilang taon gagamitin</label><input id="lxYears" type="number" min="1" max="30" step="1" value="3" inputmode="numeric"></div>'+
       '</div>'+
-      '<div class="field" id="lxUnitBox"><label for="lxUnit">Para saan</label><select id="lxUnit">'+
-        '<option value="all">Buong babuyan (hatiin)</option><option value="sow">Inahin at biik</option><option value="fat">Palakihin</option></select></div>'+
       '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200"></div>';
   }
   body += '<div class="err" id="lxErr"></div>';
   openModal(title, body,
     '<button class="btn ghost" onclick="closeModal()">Kanselahin</button>'+
     '<button class="btn" onclick="saveLedger(\''+kind+'\')">I-save</button>');
-  lxToggle();
+  if(kind === 'inc') lxIncToggle();
 }
-function lxShow(id, on){ var e = document.getElementById(id); if(e) e.classList.toggle('hide', !on); }
-function lxToggle(){
-  var c = mval('lxCat');
-  lxShow('lxFeedBox', c === 'feed');
-  lxShow('lxAmtBox', c !== 'feed');
-  lxShow('lxHeadBox', c === 'piglet' || c === 'cull');
-  lxShow('lxUnitBox', c !== 'breeder');
+function lxIncToggle(){
+  var c = mval('lxCat'), e = document.getElementById('lxHeadBox');
+  if(e) e.classList.toggle('hide', !(c === 'piglet' || c === 'cull'));
+  lxCalc();
+}
+
+/* keep what was typed when the owner switches "where" or "what" */
+function lxKeep(){
+  var o = {};
+  ['lxDate','lxMonth','lxBags','lxKgBag','lxPrice','lxAmt','lxHead','lxEach','lxNote','lxFeed','lxBid'].forEach(function(id){
+    var e = document.getElementById(id); if(e) o[id] = e.value;
+  });
+  return o;
+}
+function lxSetWhere(w){ var k = lxKeep(); LXF.w = w; LXF.cat = LX_WHERE_CATS[w][0]; lxRender(k); }
+function lxSetCat(c){ var k = lxKeep(); LXF.cat = c; lxRender(k); }
+function lxChips(list, cur, fn){
+  return '<div class="chips lx-chips" role="group">'+list.map(function(x){
+    return '<button type="button" class="chip" aria-pressed="'+(x.k === cur)+'" onclick="'+fn+'(\''+x.k+'\')">'+esc(x.t)+'</button>';
+  }).join('')+'</div>';
+}
+function lxRender(keep){
+  keep = keep || {};
+  var box = document.getElementById('lxForm'); if(!box) return;
+  var w = LXF.w, c = LXF.cat, h = '';
+  var v = function(id, dflt){ return esc(keep[id] !== undefined ? keep[id] : (dflt === undefined ? '' : dflt)); };
+
+  h += '<label>1. Saan ang gastos?</label>'+
+    '<div class="lx-where">'+LX_WHERE.map(function(x){
+      return '<button type="button" class="lx-w" aria-pressed="'+(x.k === w)+'" onclick="lxSetWhere(\''+x.k+'\')">'+
+        '<b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></button>';
+    }).join('')+'</div>';
+
+  h += '<label class="mt2">2. Anong gastos?</label>'+
+    lxChips(LX_WHERE_CATS[w].map(function(k){ return {k:k, t:lxCatLabel(k)}; }), c, 'lxSetCat');
+
+  h += '<div class="lx-sect">';
+  if(w === 'fat'){
+    var bs = lxBatches();
+    if(!bs.length && c !== 'piglet'){
+      h += '<div class="note">Wala pang batch na may baboy. Magdagdag muna ng batch sa tab na Palakihin.</div>';
+    }
+    var bsel = keep.lxBid || LXF.bid || (bs[0] ? bs[0].id : '');
+    h += '<div class="f2">'+
+      '<div class="field"><label for="lxBid">Batch</label><select id="lxBid">'+
+        mine(DB.batches).filter(function(B){ return B.active !== false && (num(B.head) > 0 || B.id === bsel); }).map(function(B){
+          return '<option value="'+esc(B.id)+'"'+(B.id === bsel ? ' selected' : '')+'>'+esc(B.name)+' ('+num(B.head)+' ulo)</option>';
+        }).join('')+'</select></div>'+
+      '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'"></div>'+
+    '</div>';
+  } else if(w === 'month'){
+    h += '<div class="field"><label for="lxMonth">Buwan</label><input id="lxMonth" type="month" max="'+curYM()+'" value="'+v('lxMonth', curYM())+'">'+
+      '<div class="hint">Gastos ng buong babuyan sa buwang ito. Hinahati sa inahin at palakihin ayon sa pakain.</div></div>';
+  } else {
+    h += '<div class="field"><label for="lxDate">Petsa</label><input id="lxDate" type="date" max="'+todayStr()+'" value="'+v('lxDate', todayStr())+'"></div>';
+  }
+
+  if(c === 'feed'){
+    h += '<div class="field"><label for="lxFeed">Uri ng pakain</label><select id="lxFeed">'+
+        LX_FEEDS.map(function(f){ return '<option value="'+f[0]+'"'+((keep.lxFeed || (w === 'sow' ? 'gestating' : 'grower')) === f[0] ? ' selected' : '')+'>'+esc(f[1])+'</option>'; }).join('')+'</select></div>'+
+      '<div class="f3">'+
+        '<div class="field"><label for="lxBags">Ilang sako</label><input id="lxBags" type="number" min="0" step="0.5" inputmode="decimal" value="'+v('lxBags')+'" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxKgBag">Kg kada sako</label><input id="lxKgBag" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxKgBag', 50)+'" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxPrice">Presyo kada sako (₱)</label><input id="lxPrice" type="number" min="0" step="1" inputmode="decimal" value="'+v('lxPrice')+'" oninput="lxCalc()"></div>'+
+      '</div>'+
+      '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang bilang ng sako at presyo.</div>'+
+      (w === 'fat' ? '<div class="hint" style="margin:-6px 0 12px">Pumapasok ito sa FCR ng batch.</div>' : '');
+  } else if(c === 'piglet'){
+    h += '<div class="f2">'+
+        '<div class="field"><label for="lxHead">Ilang biik</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxHead')+'" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxEach">Presyo kada biik (₱)</label><input id="lxEach" type="number" min="0" step="50" inputmode="decimal" value="'+v('lxEach')+'" oninput="lxCalc()"></div>'+
+      '</div>'+
+      '<div class="note" id="lxOut" style="margin-bottom:14px">Ilagay ang bilang at presyo.</div>';
+  } else if(c === 'dead'){
+    h += '<div class="f2">'+
+        '<div class="field"><label for="lxHead">Ilang ulo ang namatay</label><input id="lxHead" type="number" min="1" step="1" inputmode="numeric" value="'+v('lxHead')+'" oninput="lxCalc()"></div>'+
+        '<div class="field"><label for="lxAmt">Gastos sa paglibing (₱)</label><input id="lxAmt" type="number" min="0" step="1" inputmode="decimal" value="'+v('lxAmt')+'" placeholder="0">'+
+          '<div class="hint">Opsyonal: hukay, apog, disinfectant</div></div>'+
+      '</div>'+
+      '<div class="note red" id="lxOut" style="margin-bottom:14px">Ilagay kung ilang ulo.</div>';
+  } else {
+    h += '<div class="field"><label for="lxAmt">Halaga (₱)</label><input id="lxAmt" type="number" min="0" step="0.01" inputmode="decimal" value="'+v('lxAmt')+'"></div>';
+  }
+  var ph = {feed:'Hal. Agrivet ni Juan', piglet:'Hal. galing kay Mang Ben', vet:'Hal. bakuna sa hog cholera, vitamins',
+            dead:'Sanhi, hal. pagtatae, naipit', elec:'Hal. Meralco / kooperatiba', water:'Hal. bayad sa tubig',
+            labor:'Hal. sahod ni Pedro', trans:'Hal. arkila ng sasakyan', ess:'Hal. disinfectant, sabon'}[c] || '';
+  h += '<div class="field"><label for="lxNote">Tala</label><input id="lxNote" type="text" maxlength="200" value="'+v('lxNote')+'" placeholder="'+esc(ph)+'"></div>';
+  h += '</div><div class="err" id="lxErr"></div>';
+  box.innerHTML = h;
+  var bsel2 = document.getElementById('lxBid'); if(bsel2) bsel2.onchange = lxCalc;
   lxCalc();
 }
 function lxCalc(){
-  var c = mval('lxCat');
-  if(c === 'feed'){
+  var o = document.getElementById('lxOut');
+  var c = document.getElementById('lxForm') ? LXF.cat : mval('lxCat');
+  if(c === 'feed' && o){
     var bags = num(mval('lxBags')), kgb = num(mval('lxKgBag'), 50), pr = num(mval('lxPrice'));
-    var o = document.getElementById('lxFeedOut');
-    if(o) o.innerHTML = bags > 0 && pr > 0
+    o.innerHTML = bags > 0 && pr > 0
       ? '<strong>'+php(bags*pr)+'</strong>'+f1(bags*kgb)+' kg pakain · '+php(pr/Math.max(kgb,1))+' kada kilo'
       : 'Ilagay ang bilang ng sako at presyo.';
-  }
-  if(c === 'piglet' || c === 'cull'){
-    var h = num(mval('lxHead')), e = num(mval('lxEach'));
-    if(h > 0 && e > 0){ var a = document.getElementById('lxAmt'); if(a) a.value = (h*e).toFixed(2); }
+  } else if(c === 'piglet' && o){
+    var n = num(mval('lxHead')), e = num(mval('lxEach'));
+    o.innerHTML = n > 0 && e > 0 ? '<strong>'+php(n*e)+'</strong>'+n+' biik × '+php(e) : 'Ilagay ang bilang at presyo.';
+  } else if(c === 'dead' && o){
+    var d = num(mval('lxHead')), B = getBatch(mval('lxBid'));
+    if(!B || d <= 0){ o.innerHTML = 'Ilagay kung ilang ulo.'; return; }
+    var E = batchEcon(B), per = E.headStart ? E.costToDate / E.headStart : 0;
+    o.innerHTML = '<strong>Tantiyang nawalang puhunan: '+php(per*d,0)+'</strong>'+
+      d+' ulo × '+php(per,0)+' (biik, pakain at iba pang gastos kada ulo hanggang ngayon). '+
+      'Kasama na ito sa gastos ng batch; ang matitira ay '+Math.max(0, num(B.head) - d)+' ulo.';
+  } else if((c === 'piglet' || c === 'cull') && !document.getElementById('lxForm')){
+    var h = num(mval('lxHead')), ea = num(mval('lxEach'));
+    if(h > 0 && ea > 0){ var a = document.getElementById('lxAmt'); if(a) a.value = (h*ea).toFixed(2); }
   }
 }
 function saveLedger(kind){
   merr('lxErr','');
   var sid = scopeId(); if(!sid) return;
-  var d = mval('lxDate'), cat = mval('lxCat');
-  if(!d) return merr('lxErr','Kailangan ang petsa.');
-  if(d > todayStr()) return merr('lxErr','Hindi pwedeng petsa sa hinaharap.');
-  var e = {id:uid('lx'), k:kind, date:d, cat:cat, unit:'all', bid:'', feed:'', bags:0, kgBag:0, kg:0, head:0,
-           amt:0, value:0, salvage:0, years:0, name:'', note:mval('lxNote'), by:S && S.role === 'admin' ? 'admin' : ''};
-  var label = '';
+  var e = {id:uid('lx'), k:kind, date:'', cat:'', unit:'all', bid:'', feed:'', bags:0, kgBag:0, kg:0, head:0,
+           amt:0, value:0, salvage:0, years:0, name:'', note:mval('lxNote'), by:S && S.role === 'admin' ? 'admin' : '', mo:0};
+  var label = '', B = null;
   if(kind === 'exp'){
-    var u = mval('lxUnit');
-    if(u.indexOf('b:') === 0){ e.bid = u.slice(2); e.unit = 'fat'; if(!getBatch(e.bid)) return merr('lxErr','Hindi makita ang batch.'); }
-    else e.unit = LX_UNITS[u] ? u : 'all';
+    var w = LXF.w, cat = LXF.cat;
+    e.cat = cat;
+    if(w === 'month'){
+      var ym = mval('lxMonth');
+      if(!/^\d{4}-\d{2}$/.test(ym)) return merr('lxErr','Piliin ang buwan.');
+      if(ym > curYM()) return merr('lxErr','Hindi pwedeng buwan sa hinaharap.');
+      e.date = minD(monthEnd(ym), todayStr()); e.mo = 1; e.unit = 'all';
+    } else {
+      e.date = mval('lxDate');
+      if(!e.date) return merr('lxErr','Kailangan ang petsa.');
+      if(e.date > todayStr()) return merr('lxErr','Hindi pwedeng petsa sa hinaharap.');
+      e.unit = w === 'fat' ? 'fat' : 'sow';
+    }
+    if(w === 'fat'){
+      B = getBatch(mval('lxBid'));
+      if(!B) return merr('lxErr','Pumili ng batch.');
+      e.bid = B.id;
+      if(e.date < B.start) return merr('lxErr','Mas maaga ang petsa sa simula ng batch ('+fmtShort(B.start)+').');
+    }
     if(cat === 'feed'){
       e.feed = mval('lxFeed'); e.bags = num(mval('lxBags')); e.kgBag = num(mval('lxKgBag'), 50);
       var pr = num(mval('lxPrice'));
@@ -4016,38 +4417,67 @@ function saveLedger(kind){
       if(pr <= 0) return merr('lxErr','Ilagay ang presyo kada sako.');
       if(e.kgBag <= 0 || e.kgBag > 100) return merr('lxErr','Suriin ang kg kada sako.');
       e.kg = e.bags * e.kgBag; e.amt = Math.round(e.bags * pr * 100)/100;
+    } else if(cat === 'piglet'){
+      e.head = num(mval('lxHead')); var each = num(mval('lxEach'));
+      if(e.head < 1) return merr('lxErr','Ilagay kung ilang biik.');
+      if(each <= 0) return merr('lxErr','Ilagay ang presyo kada biik.');
+      e.amt = Math.round(e.head * each * 100)/100;
+    } else if(cat === 'dead'){
+      e.head = Math.round(num(mval('lxHead'))); e.amt = num(mval('lxAmt'));
+      if(e.head < 1) return merr('lxErr','Ilagay kung ilang ulo ang namatay.');
+      if(e.head > num(B.head)) return merr('lxErr','May '+num(B.head)+' ulo lang sa batch.');
     } else {
       e.amt = num(mval('lxAmt'));
       if(e.amt <= 0) return merr('lxErr','Ilagay ang halaga.');
     }
-    label = lxT(LX_CATS, cat);
+    label = lxCatLabel(cat) + (B ? ' — '+B.name : w === 'month' ? ' — '+ymLabel(e.date.slice(0,7)) : '');
+    if(cat === 'dead'){
+      econTouch(B); headBase(B);
+      B.head = num(B.head) - e.head;
+      label += ' ('+e.head+' ulo)';
+    }
   } else if(kind === 'inc'){
+    e.cat = mval('lxCat'); e.date = mval('lxDate');
+    if(!e.date) return merr('lxErr','Kailangan ang petsa.');
+    if(e.date > todayStr()) return merr('lxErr','Hindi pwedeng petsa sa hinaharap.');
     e.head = num(mval('lxHead')); e.amt = num(mval('lxAmt'));
     if(e.amt <= 0) return merr('lxErr','Ilagay ang halaga.');
-    if((cat === 'piglet' || cat === 'cull') && e.head <= 0) return merr('lxErr','Ilagay kung ilang ulo.');
-    e.unit = cat === 'other' ? 'all' : 'sow';
-    label = lxT(LX_INC, cat);
+    if((e.cat === 'piglet' || e.cat === 'cull') && e.head <= 0) return merr('lxErr','Ilagay kung ilang ulo.');
+    e.unit = e.cat === 'other' ? 'all' : 'sow';
+    label = lxT(LX_INC, e.cat);
   } else {
+    e.cat = mval('lxCat'); e.date = mval('lxDate');
+    if(!e.date) return merr('lxErr','Kailangan ang petsa.');
+    if(e.date > todayStr()) return merr('lxErr','Hindi pwedeng petsa sa hinaharap.');
     e.name = mval('lxName'); e.value = num(mval('lxValue')); e.salvage = num(mval('lxSalv')); e.years = num(mval('lxYears'), 3);
-    e.unit = cat === 'breeder' ? 'sow' : (LX_UNITS[mval('lxUnit')] ? mval('lxUnit') : 'all');
+    e.unit = e.cat === 'breeder' ? 'sow' : 'all';       // buildings and equipment: the whole farm
     if(e.value <= 0) return merr('lxErr','Ilagay ang halaga.');
     if(e.salvage >= e.value) return merr('lxErr','Dapat mas mababa ang halaga sa dulo kaysa sa halaga.');
     if(e.years < 1 || e.years > 30) return merr('lxErr','Ilagay ang bilang ng taon (1–30).');
     e.amt = e.value;
-    label = lxT(LX_ASSET, cat)+(e.name ? ' — '+e.name : '');
+    label = lxT(LX_ASSET, e.cat)+(e.name ? ' — '+e.name : '');
   }
   ledgerPut(sid, e);
+  if(B) headMark(B);
   logH(sid, kind === 'inc' ? 'Nagtala ng kita' : kind === 'asset' ? 'Nagtala ng puhunan' : 'Nagtala ng gastos', label+' — '+php(e.amt));
+  if(kind === 'exp') LXF.bid = e.bid || LXF.bid;
   saveDB(); closeModal(); refresh();
-  toast('Naitala: '+label+' '+php(e.amt), 'good');
+  toast('Naitala: '+label+(e.amt ? ' '+php(e.amt) : ''), 'good');
 }
 function delLedger(fid, id){
   if(!safeId(fid) || !safeId(id)) return;
   var e = ledgerMap(fid)[id]; if(!e) return;
-  confirmBox('Burahin ang tala', 'Aalisin ang <b>'+esc(php(e.amt))+'</b> ('+esc(fmtShort(e.date))+').', 'Burahin', function(){
+  var what = e.cat === 'dead' ? 'tala ng <b>'+e.head+' ulong namatay</b> (ibabalik sa bilang ng batch)' : '<b>'+esc(php(e.amt))+'</b>';
+  confirmBox('Burahin ang tala', 'Aalisin ang '+what+' ('+esc(fmtShort(e.date))+').', 'Burahin', function(){
+    if(e.k === 'exp' && e.cat === 'dead' && e.bid){
+      var B = getBatch(e.bid);
+      if(B){ headBase(B); B.head = num(B.head) + num(e.head); }
+    }
     ledgerDel(fid, id);
-    logH(fid, 'Binura ang tala ng gastos/kita', php(e.amt));
+    if(e.bid && getBatch(e.bid)) headMark(getBatch(e.bid));
+    logH(fid, 'Binura ang tala ng gastos/kita', e.cat === 'dead' ? e.head+' ulong namatay' : php(e.amt));
     saveDB(); refresh();
+    if(document.getElementById('ecHead0') && e.bid) openEcon(e.bid);
   });
 }
 
@@ -4224,6 +4654,7 @@ function fsFatHtml(R, FM, P){
     fsRow('<b>Kabuuang kita</b>', U.tr, {b:1})+
     '<tr class="fs-h"><td colspan="2">Gastos</td></tr>'+fsCostRows(U)+
     fsRow('<b>Kabuuang gastos</b>', U.tc, {b:1})+
+    (FM.dead ? fsRow('Nawalang puhunan sa '+FM.dead+' namatay <span class="tiny muted">(kasama na sa itaas)</span>', FM.deadLoss, {ind:1, neg:true}) : '')+
     fsRow('<b>'+(U.net >= 0 ? 'Kita (net)' : 'Lugi (net)')+'</b>', U.net, {b:1, neg:U.net < 0})+
     (FM.stockVal ? fsRow('Halaga ng '+FM.stockHead+' ulo na nasa kulungan pa <span class="tiny muted">(sa '+php(P.mkt)+'/kg)</span>', FM.stockVal, {ind:1}) : '')+
     '<tr class="fs-h"><td colspan="2">Kada ulo at kada kilo <span class="tiny muted">('+FM.n+' batch, hanggang benta)</span></td></tr>'+
@@ -4378,8 +4809,10 @@ function ledgerListHtml(R, fid){
       var t, badge, sign = '';
       if(e.k === 'exp'){
         t = lxT(LX_CATS, e.cat) + (e.cat === 'feed' && e.bags ? ' <span class="tiny muted">'+f1(e.bags)+' sako · '+f1(e.kg)+' kg'+
-          (e.feed ? ' · '+esc((LX_FEEDS.filter(function(f){ return f[0] === e.feed; })[0] || ['',''])[1]) : '')+'</span>' : '');
-        badge = '<span class="badge b-grey">'+esc(unitT(e))+'</span>';
+          (e.feed ? ' · '+esc((LX_FEEDS.filter(function(f){ return f[0] === e.feed; })[0] || ['',''])[1]) : '')+'</span>' : '')+
+          ((e.cat === 'piglet' || e.cat === 'dead') && e.head ? ' <span class="tiny muted">'+e.head+' ulo</span>' : '')+
+          (e.mo ? ' <span class="tiny muted">buwan ng '+ymLabel(e.date.slice(0,7))+'</span>' : '');
+        badge = '<span class="badge '+(e.cat === 'dead' ? 'b-red' : 'b-grey')+'">'+esc(e.mo ? 'Buwanan · buong babuyan' : unitT(e))+'</span>';
       } else if(e.k === 'inc'){
         t = lxT(LX_INC, e.cat) + (e.head ? ' <span class="tiny muted">'+e.head+' ulo</span>' : '');
         badge = '<span class="badge b-green">Kita</span>'; sign = '+';
@@ -4723,6 +5156,7 @@ function ledgerReportData(){
     var cat = lxT(e.k === 'inc' ? LX_INC : e.k === 'asset' ? LX_ASSET : LX_CATS, e.cat);
     var unit = e.bid ? 'Palakihin — '+((getBatch(e.bid) || {}).name || 'batch') : (LX_UNITS[e.unit] || '');
     var det = e.k === 'exp' && e.cat === 'feed' && e.bags ? f1(e.bags)+' sako, '+f1(e.kg)+' kg'
+            : e.mo ? 'buwan ng '+e.date.slice(0,7)
             : e.k === 'asset' ? (e.name ? e.name+'; ' : '')+e.years+' taon, halaga sa dulo '+num(e.salvage) : (e.head ? e.head+' ulo' : '');
     return (all ? [farmOf(e.farmerId)] : []).concat([e.date, kind, cat, unit, det, num(e.amt).toFixed(2), e.note || '']);
   });
@@ -5020,10 +5454,14 @@ function renderGuide(){
     '</div></div>';
 
   /* protocol reference */
-  h += '<div class="sect"><h2>Iskedyul na sinusunod ng app</h2><div class="grid g2">'+
-    protoCard('Biik — mula sa araw ng panganganak', PIGLET_PROTOCOL, 'araw')+
-    protoCard('Inahin — mula sa araw ng kasta', SOW_PROTOCOL, 'araw')+
-    protoCard('Palakihin — mula sa araw ng pagdating', FAT_PROTOCOL, 'araw')+
+  var gf = scopeId();
+  h += '<div class="sect"><div class="row-b"><h2 style="margin:0">Iskedyul na sinusunod ng app</h2>'+
+    (gf ? '<button class="btn xs sec no-print" onclick="openSchedule()">Baguhin</button>' : '')+'</div>'+
+    (gf ? '' : '<p class="small muted">Karaniwang iskedyul. Pumili ng babuyan para makita at mabago ang sariling iskedyul nito.</p>')+
+    '<div class="grid g2 cards-flat mt">'+
+    protoCard('Biik — mula sa araw ng panganganak', gf ? schedFor(gf, 'pig') : PIGLET_PROTOCOL, 'araw')+
+    protoCard('Inahin — mula sa araw ng kasta', gf ? schedFor(gf, 'sow') : SOW_PROTOCOL, 'araw')+
+    protoCard('Palakihin — mula sa araw ng pagdating', gf ? schedFor(gf, 'fat') : FAT_PROTOCOL, 'araw')+
     '<div class="card"><h3 class="card-t">Mahahalagang bilang</h3><div class="tw"><table><tbody>'+
       [['Gestation (kasta hanggang panganak)','114 araw'],
        ['Estrus cycle','21 araw'],
@@ -5047,7 +5485,7 @@ function renderGuide(){
 function protoCard(title, list, unit){
   return '<div class="card"><h3 class="card-t">'+esc(title)+'</h3><div class="timeline mt">'+
     list.map(function(p){
-      return '<div class="tl-item"><div class="tl-d">'+esc(p.win || (unit+' '+p.off))+'</div>'+
+      return '<div class="tl-item"><div class="tl-d">'+esc(p.changed || p.custom ? unit+' '+p.off : (p.win || (unit+' '+p.off)))+'</div>'+
         '<div class="tl-t">'+esc(p.t)+'</div></div>';
     }).join('')+'</div></div>';
 }
@@ -5678,6 +6116,7 @@ function afterPull(){
   if(_pullTimer) return;
   _pullTimer = setTimeout(function(){
     _pullTimer = null;
+    reconcileHeads();
     saveDB();
     rerenderSoon();
   }, 60);
@@ -5850,6 +6289,7 @@ function pendingValue(fid, key){
   var name = key.slice(2);
   if(key.charAt(0) === 't'){ var t = taskByKey(name); return t ? (t.done || null) : null; }
   if(key.charAt(0) === 'l'){ var lm = (DB.ledger || {})[fid] || {}; return lm[name] || null; }
+  if(key.charAt(0) === 's'){ return schMap(fid)[name] || null; }
   var v = (DB.biosec[fid] || {})[name];
   return v === undefined ? null : v;
 }
@@ -5868,6 +6308,14 @@ function applyState(d){
       lm[lk] = d.ledger[lk] === null ? null : cleanLedger(d.ledger[lk], lk, fid);
     }
     if(typeof ECON_VER === 'number') ECON_VER++;
+  }
+  if(d.sched && typeof d.sched === 'object'){
+    DB.sched = DB.sched || {};
+    var sm = DB.sched[fid] || (DB.sched[fid] = {});
+    for(var sk in d.sched){
+      if(!safeId(sk) || pend['s:'+sk]) continue;
+      sm[sk] = d.sched[sk] === null ? null : cleanSched(d.sched[sk], sk, fid);
+    }
   }
   if(d.taskDone && typeof d.taskDone === 'object'){
     DB.stateDone = DB.stateDone || {};
@@ -5956,7 +6404,7 @@ function cloudPush(){
     if(S.role === 'admin'){ var o = findFarmer(fid); if(!o || !o.uid) return; }
     var keys = Object.keys(pendAll[fid] || {});
     if(!keys.length) return;
-    var sd = {farmerId:fid, updated:stamp}, td = {}, bs = {}, lg = {}, sent = {}, nT = 0, nB = 0, nL = 0;
+    var sd = {farmerId:fid, updated:stamp}, td = {}, bs = {}, lg = {}, sc = {}, sent = {}, nT = 0, nB = 0, nL = 0, nS = 0;
     keys.forEach(function(k){
       var v = pendingValue(fid, k); sent[k] = v;
       var c0 = k.charAt(0);
@@ -5967,11 +6415,13 @@ function cloudPush(){
         if(v){ w = {}; for(var f in v) if(f !== 'farmerId') w[f] = v[f]; }
         lg[k.slice(2)] = w; nL++;
       }
+      else if(c0 === 's'){ sc[k.slice(2)] = v; nS++; }
       else { bs[k.slice(2)] = v; nB++; }
     });
     if(nT) sd.taskDone = td;
     if(nB) sd.biosec = bs;
     if(nL) sd.ledger = lg;
+    if(nS) sd.sched = sc;
     items.push({farmId:fid, col:'state', id:'main', data:sd});
     sentState.push({fid:fid, sent:sent});
   });
@@ -6392,6 +6842,7 @@ function purgeFarmLocal(fid){
   });
   if(DB.biosec) delete DB.biosec[fid];
   if(DB.ledger) delete DB.ledger[fid];
+  if(DB.sched) delete DB.sched[fid];
   if(CLOUD.shadow){
     if(CLOUD.shadow.farmers) delete CLOUD.shadow.farmers[fid];
   }
@@ -6574,6 +7025,14 @@ function doRestore(mergeOnly){
         lgOut[fid] = m;
       });
       incoming.ledger = lgOut;
+      var scIn = incoming.sched && typeof incoming.sched === 'object' ? incoming.sched : {}, scOut = {};
+      Object.keys(scIn).forEach(function(fid){
+        if(!safeId(fid) || !scIn[fid] || typeof scIn[fid] !== 'object') return;
+        var m = {};
+        Object.keys(scIn[fid]).forEach(function(id){ var c = cleanSched(scIn[fid][id], id, fid); if(c) m[id] = c; });
+        scOut[fid] = m;
+      });
+      incoming.sched = scOut;
     }catch(e){
       return merr('rsErr','Hindi tanggap na backup file. Walang binago.');
     }
@@ -6595,6 +7054,10 @@ function doRestore(mergeOnly){
             DB[k].forEach(function(r){ have[r.id] = 1; });
             incoming[k].forEach(function(r){ if(r && r.id && !have[r.id]){ DB[k].push(r); added++; } });
           });
+          Object.keys(incoming.sched).forEach(function(fid){
+            var cur = schMap(fid);
+            Object.keys(incoming.sched[fid]).forEach(function(id){ if(!(id in cur)) schPut(fid, id, incoming.sched[fid][id]); });
+          });
           Object.keys(incoming.ledger).forEach(function(fid){
             var m = ledgerMap(fid);
             Object.keys(incoming.ledger[fid]).forEach(function(id){
@@ -6614,6 +7077,9 @@ function doRestore(mergeOnly){
           /* restored ledger entries must reach the cloud */
           Object.keys(DB.ledger).forEach(function(fid){
             Object.keys(DB.ledger[fid]).forEach(function(id){ markPending(fid, 'l:'+id); });
+          });
+          Object.keys(DB.sched).forEach(function(fid){
+            Object.keys(DB.sched[fid]).forEach(function(id){ markPending(fid, 's:'+id); });
           });
           if(saveDB()){
             toast('Naibalik ang backup.','good');
