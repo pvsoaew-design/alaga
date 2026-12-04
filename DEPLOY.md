@@ -51,7 +51,7 @@ Document ID = that UID → add any field, e.g. `name` = `Municipal Agriculturist
 
 1. Open https://github.com/pvsoaew-design/alaga.
 2. Tap **Pull requests → New pull request**, choose the branch with the
-   changes (for the calculator: `claude/pagsusuri-profit-calculator`) →
+   changes (latest: `claude/herd-flow-simple-pagsusuri`) →
    **Create pull request** → **Merge pull request** → **Confirm merge**.
 
 ---
@@ -85,7 +85,8 @@ From now on, every merge into `main` updates the site by itself.
 ## 5. Check on a phone
 
 1. Open the address, log in as a farmer.
-2. **Pagsusuri** opens on **Kuwentahan ng Kita**. Change a price.
+2. **Pagsusuri** shows two options: **① Kita bawat cycle** and **② Talaan ng pera**.
+   In ① change a price.
 3. Wait for the badge at the top to show **NAKA-SYNC**.
 4. Log in on a second phone: the same figures should be there.
 5. Log in as Admin: the farm list and reports should load.

@@ -292,16 +292,18 @@ test('Front end', 'Admin with 80 farms: tab switch stays under 300 ms', async (E
   rec('Front end', 'Admin with 80 farms: tab switch stays under 300 ms', ms < 300, `${Math.round(ms)} ms per refresh with ${n} tasks (O(n²) task lookup + full localStorage write each render)`);
 });
 
-test('Front end', 'Typing in the Pagsusuri price box survives a sync from another phone', async (E) => {
+test('Front end', 'Typing in the Pagsusuri calculator survives a sync from another phone', async (E) => {
   const A = await E.open('A'); await signup(A.page, { mobile: '09170000030', pin: '1234' });
   await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null)); await waitSync(A.page);
   const B = await E.open('B'); await login(B.page, '09170000030', '1234'); await waitSync(B.page);
-  await A.page.evaluate(() => { showTab('analysis'); setAnView('ledger'); });
-  await A.page.click('#anMkt'); await A.page.keyboard.type('187');
+  await A.page.evaluate(() => { showTab('analysis'); setAnView('calc'); });
+  const ix = await A.page.evaluate(() => kwSheet('sow').r.findIndex((r) => r.m));
+  await A.page.click('#kw-c-' + ix); await A.page.keyboard.type('187');
   await B.page.evaluate(() => { var s = mine(DB.sows)[0]; openSowForm(s.id); document.getElementById('swNotes').value = 'x'; saveSow(s.id); });
   await sleep(4000);
-  const v = await A.page.$eval('#anMkt', (e) => e.value);
-  rec('Front end', 'Typing in the Pagsusuri price box survives a sync from another phone', v === '187', `field shows "${v}" when the other phone saved`);
+  const v = await A.page.$eval('#kw-c-' + ix, (e) => e.value);
+  const focus = await A.page.evaluate(() => document.activeElement && document.activeElement.id);
+  rec('Front end', 'Typing in the Pagsusuri calculator survives a sync from another phone', v === '187' && focus === 'kw-c-' + ix, `field shows "${v}", focus on ${focus} when the other phone saved`);
 });
 
 test('Front end', 'Installable / opens offline (manifest + service worker)', async (E) => {
@@ -490,22 +492,136 @@ test('Pagsusuri', 'Monthly costs: each item keeps its own amount (no repeated fi
     `saved [${saved}] · amount after switching type: "${carried}" (want empty) · reopen shows "${shown}"`);
 });
 
-test('Pagsusuri', 'Simple page: no ADG/FCR words, fattening and piglet calculations shown', async (E) => {
+test('Pagsusuri', 'Money records page: simple words, sales by source, farm performance', async (E) => {
   const A = await E.open('A', { viewport: { width: 1280, height: 900 } }); await signup(A.page, { mobile: '09170000050', pin: '1234' });
   await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 10, '#baKg': 20, '#baPig': 4000 }, () => saveBatch(null));
   const r = await A.page.evaluate(() => {
     var B = mine(DB.batches)[0];
     openLedgerForm('exp', { w: 'fat', cat: 'feed', bid: B.id }); document.getElementById('lxBags').value = 30; document.getElementById('lxTotal').value = 54000; saveLedger('exp');
-    setEconPref('mkt', 190); showTab('analysis'); setAnView('ledger');
+    setEconPref('mkt', 190); showTab('analysis'); setAnView('money');
     var t = document.getElementById('tab-analysis').innerText;
     showTab('fatteners'); var bc = document.getElementById('tab-fatteners').innerText;
     var E1 = batchEcon(getBatch(B.id));
-    return { stock: Math.round(E1.feedStock), left: Math.round(E1.feedLeft), need: Math.round(E1.feedLeft + E1.feedStock), bad: (t + ' ' + bc).match(/\b(ADG|FCR|PSY|ROI|SRP|[Bb]reak-even|[Dd]epreciation)\b/g) || [], fat: /Palakihin \(fattening\)/.test(t), sow: /Inahin at biik/.test(t), price: /walang lugi/.test(t) };
+    return { stock: Math.round(E1.feedStock), left: Math.round(E1.feedLeft), need: Math.round(E1.feedLeft + E1.feedStock),
+      bad: (t + ' ' + bc).match(/\b(ADG|FCR|PSY|ROI|SRP|[Bb]reak-even|[Dd]epreciation)\b/g) || [],
+      opts: document.querySelectorAll('#tab-analysis .an-opt').length === 0 ? (showTab('analysis'), document.querySelectorAll('#tab-analysis .an-opt').length) : 2,
+      src: /Saan galing ang benta/.test(t), perf: /Takbo ng babuyan/.test(t), price: /walang lugi/.test(t), btn: /\+ Gastos/.test(t) && /\+ Benta/.test(t), cost: /54,000/.test(t) };
   });
   // 30 bags (1,500 kg) logged as the cycle total on day 0: only the rest of the need is still to buy
-  const ok = r.bad.length === 0 && r.fat && r.sow && r.price && A.page.errors.length === 0 && r.stock === 1500 && r.left === r.need - 1500;
-  rec('Pagsusuri', 'Simple page: no ADG/FCR words, fattening and piglet calculations shown', ok,
-    `feed still to buy ${r.left} kg of ${r.need} kg needed (1,500 kg already bought) · technical words left: ${JSON.stringify(r.bad)} · fattening card ${r.fat} · piglet card ${r.sow} · "walang lugi" price ${r.price} · errors ${A.page.errors.length}`);
+  const ok = r.bad.length === 0 && r.src && r.perf && r.price && r.btn && r.cost && r.opts === 2 && A.page.errors.length === 0 && r.stock === 1500 && r.left === r.need - 1500;
+  rec('Pagsusuri', 'Money records page: simple words, sales by source, farm performance', ok,
+    `feed still to buy ${r.left} kg of ${r.need} kg (1,500 kg bought) · words ${JSON.stringify(r.bad)} · 2 options ${r.opts} · sources ${r.src} · performance ${r.perf} · walang lugi ${r.price} · buttons ${r.btn} · cost shown ${r.cost} · errors ${A.page.errors.length}`);
+});
+
+/* ======================== HERD FLOW: sold / cull / move ======================== */
+test('Herd flow', 'Inahin sold as cull: actual value goes to the money records and the calculator; undo brings her back', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000070', pin: '1234' });
+  await farmWithSow(A.page, 20);
+  const r = await A.page.evaluate(() => {
+    var s = mine(DB.sows)[0]; showTab('sows');
+    var btn = /Ibenta \/ Tanggalin/.test(document.getElementById('tab-sows').innerText);
+    openCullForm(s.id);
+    document.getElementById('coKg').value = 180; document.getElementById('coPrice').value = 80; coCalc();
+    var amt = document.getElementById('coAmt').value;
+    saveCull(s.id);
+    var e = ledgerAll(S.farmerId).filter((x) => x.ref === s.id)[0];
+    var listed = /Naibenta o tinanggal na inahin/.test(document.getElementById('tab-sows').innerText);
+    var tasksLeft = DB.tasks.filter((t) => t.refId === s.id && !t.done && t.due > todayStr()).length;
+    var br = DB.breedings.filter((b) => b.sowId === s.id && b.active !== false).length;
+    showTab('analysis'); setAnView('money');
+    var t = document.getElementById('tab-analysis').innerText;
+    var R = farmFS(S.farmerId, addDays(todayStr(), -30), todayStr(), econPrefs());
+    setAnView('calc');
+    var ix = kwSheet('sow').r.findIndex((x) => x.k === 'dep' && x.g === 'dir');
+    var hint = /Aktwal na benta ng tinanggal mong inahin/.test(document.getElementById('tab-analysis').innerText);
+    kwUseSalv(ix, salvageStats(S.farmerId).avg);
+    var used = kwSheet('sow').r[ix].s;
+    var out = { btn, amt, inc: e && e.k === 'inc' && e.cat === 'cull' && e.amt === 14400 && e.head === 1, active: s.active, listed, tasksLeft, br,
+      cull: R.sow.rev.cull, cullHead: R.cullHead, shown: /14,400/.test(t), hint, used };
+    undoCull(s.id); _runConfirm(null);
+    out.back = s.active === true && !s.out && !ledgerAll(S.farmerId).some((x) => x && x.ref === s.id);
+    out.brBack = DB.breedings.filter((b) => b.sowId === s.id && b.active !== false).length;
+    return out;
+  });
+  const ok = r.btn && r.amt === '14400' && r.inc && r.active === false && r.listed && r.tasksLeft === 0 && r.br === 0 && r.cull === 14400 && r.cullHead === 1 &&
+    r.shown && r.hint && r.used === 14400 && r.back && r.brBack === 1 && !A.page.errors.length;
+  rec('Herd flow', 'Inahin sold as cull: actual value goes to the money records and the calculator; undo brings her back', ok, JSON.stringify(r));
+});
+
+test('Herd flow', 'Biik: sell part of a litter, move the rest to Palakihin; phone B sees both', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000071', pin: '1234' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null));
+  await A.page.evaluate(() => {
+    var s = mine(DB.sows)[0];
+    DB.litters.push({ id: uid('L'), farmerId: S.farmerId, sowId: s.id, farrowDate: addDays(todayStr(), -30), alive: 11, active: true,
+      weanDate: addDays(todayStr(), -2), weanCount: 10, weanKg: 7.5 });
+    saveDB(); refresh();
+  });
+  await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000071', '1234'); await waitSync(B.page);
+  const r = await A.page.evaluate(() => {
+    var L = mine(DB.litters)[0]; showTab('litters');
+    var t0 = document.getElementById('tab-litters').innerText;
+    openPigSell(L.id); document.getElementById('psHead').value = 4; document.getElementById('psEach').value = 3500; psCalc(); savePigSell(L.id);
+    openToFat(L.id); var defHead = document.getElementById('tfHead').value, defVal = document.getElementById('tfVal').value; saveToFat(L.id);
+    var Bt = mine(DB.batches)[0];
+    var t1 = document.getElementById('tab-litters').innerText;
+    var pigTasks = DB.tasks.filter((t) => t.refId === L.id && !t.done && t.due > todayStr()).length;
+    var R = farmFS(S.farmerId, addDays(todayStr(), -30), todayStr(), econPrefs());
+    return { btns: /Ibenta \(SOLD\)/.test(t0) && /Ilipat sa Palakihin/.test(t0), left: litterLeft(L), defHead, defVal,
+      batch: Bt && { head: Bt.head, src: Bt.src, kg: Bt.startKg, price: Bt.pigletPrice, litter: Bt.litterId === L.id },
+      done: /Naibenta \/ nailipat lahat/i.test(t1), pigTasks, pigRev: R.sow.rev.piglet, pigSold: R.pigSold };
+  });
+  await waitSync(A.page, 3500);
+  const b = await B.page.evaluate(() => { var L = mine(DB.litters)[0]; var Bt = mine(DB.batches)[0];
+    return { outs: (L.out || []).length, left: litterLeft(L), head: Bt ? Bt.head : null, inc: ledgerAll(S.farmerId).filter((e) => e.cat === 'piglet').length }; });
+  const ok = r.btns && r.left === 0 && r.defHead === '6' && r.defVal === '3500' && r.batch && r.batch.head === 6 && r.batch.src === 'own' && r.batch.kg === 7.5 &&
+    r.batch.price === 3500 && r.batch.litter && r.done && r.pigTasks === 0 && r.pigRev === 14000 && r.pigSold === 4 &&
+    b.outs === 2 && b.left === 0 && b.head === 6 && b.inc === 1 && !A.page.errors.length && !B.page.errors.length;
+  rec('Herd flow', 'Biik: sell part of a litter, move the rest to Palakihin; phone B sees both', ok, `A ${JSON.stringify(r)} · B ${JSON.stringify(b)}`);
+});
+
+test('Herd flow', 'Palakihin: keep 2 as breeders, sell the rest; nobody counted dead; phone B sees the new gilts', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000072', pin: '1234' });
+  await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 10, '#baKg': 20 }, () => saveBatch(null));
+  await waitSync(A.page);
+  const B = await E.open('B'); await login(B.page, '09170000072', '1234'); await waitSync(B.page);
+  const r = await A.page.evaluate(() => {
+    var Bt = mine(DB.batches)[0]; showTab('fatteners');
+    var t0 = document.getElementById('tab-fatteners').innerText;
+    openToBreed(Bt.id); document.getElementById('tbHead').value = 2; tbTags();
+    var tags = document.getElementById('tbTags').value;
+    document.getElementById('tbKg').value = 90; document.getElementById('tbVal').value = 15000; saveToBreed(Bt.id);
+    var gilts = mine(DB.sows).map((s) => s.tag + ':' + s.parity + ':' + (s.fromBatch === Bt.id));
+    openSaleForm(Bt.id); document.getElementById('slKg').value = 760; document.getElementById('slPrice').value = 190; addSale(Bt.id, 1);
+    var modalOpen = !!document.getElementById('slKg');
+    var EC = batchEcon(Bt);
+    var tasks = DB.tasks.filter((t) => t.refId === Bt.id && !t.done).length;
+    return { btns: /Ibenta \(SOLD\)/.test(t0) && /Gawing inahin/.test(t0), tags, gilts, head: Bt.head, lost: EC.lost, finished: EC.finished,
+      sold: EC.soldHead, rev: EC.revenueSold, modalOpen, tasks, mkt: econPrefs().mkt };
+  });
+  await waitSync(A.page, 3500);
+  const b = await B.page.evaluate(() => { var Bt = mine(DB.batches)[0]; return { sows: mine(DB.sows).map((s) => s.tag).sort().join(','), head: Bt.head, lost: batchEcon(Bt).lost }; });
+  const ok = r.btns && r.tags === 'G-01, G-02' && r.gilts.join() === 'G-01:0:true,G-02:0:true' && r.head === 0 && r.lost === 0 && r.finished &&
+    r.sold === 10 && r.rev === 760 * 190 + 30000 && !r.modalOpen && r.tasks === 0 && r.mkt === 190 &&
+    b.sows === 'G-01,G-02' && b.head === 0 && b.lost === 0 && !A.page.errors.length;
+  rec('Herd flow', 'Palakihin: keep 2 as breeders, sell the rest; nobody counted dead; phone B sees the new gilts', ok, `A ${JSON.stringify(r)} · B ${JSON.stringify(b)}`);
+});
+
+test('Herd flow', '"+ Benta" in Pagsusuri reaches piglets, fatteners and sows', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000073', pin: '1234' });
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-01' }, () => saveSow(null));
+  await modal(A.page, () => openBatchForm(), { '#baName': 'Batch 1', '#baHead': 5, '#baKg': 20 }, () => saveBatch(null));
+  const r = await A.page.evaluate(() => {
+    var s = mine(DB.sows)[0];
+    DB.litters.push({ id: uid('L'), farmerId: S.farmerId, sowId: s.id, farrowDate: addDays(todayStr(), -30), alive: 9, active: true, weanDate: todayStr(), weanCount: 9, weanKg: 7 });
+    saveDB(); showTab('analysis'); setAnView('money'); openSaleChooser();
+    var t = document.getElementById('modalBody') ? document.getElementById('modalBody').innerText : document.body.innerText;
+    var ok = /Anak ni S-01/.test(t) && /Batch 1/.test(t) && /S-01/.test(t) && /Iba pang benta/.test(t);
+    closeModal();
+    return { ok };
+  });
+  rec('Herd flow', '"+ Benta" in Pagsusuri reaches piglets, fatteners and sows', r.ok && !A.page.errors.length, JSON.stringify(r));
 });
 
 test('Iskedyul', 'Owner sets weaning to day 30 and adds own activities; reminders follow on both phones', async (E) => {
