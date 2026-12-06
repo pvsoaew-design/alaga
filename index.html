@@ -663,6 +663,32 @@ td.neg{color:var(--red)}
 .an-opt[aria-pressed="true"]{border-color:var(--pine);background:var(--pine-l);box-shadow:0 0 0 2px rgba(30,90,63,.15) inset}
 .kw-more summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2)}
 .kw-salv{color:var(--pine-d)}
+
+/* ---------- phones: fixed bottom bar, light and quick ---------- */
+.tab .ts,.tab-more{display:none}
+button,a,.tab,.chip,input,select{touch-action:manipulation}
+@media(max-width:700px){
+  .tabs{overflow:visible;background:#173F2E;backdrop-filter:none;-webkit-backdrop-filter:none;transform:translateZ(0)}
+  .tabs-in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 4px;gap:2px}
+  .tab{min-width:0;padding:7px 2px 6px;overflow:hidden}
+  .tab .tl,.tab-x{display:none}
+  .tab .ts{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .tab-more{display:inline-flex}
+  .scrim{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .toast{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .page-in{animation-duration:.18s}
+  .page-in .card,.page-in .stat{animation:none}
+}
+.more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.more-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border:1.5px solid var(--line);border-radius:14px;
+  background:#fff;font:inherit;font-weight:700;font-size:13.5px;color:var(--ink);cursor:pointer}
+.more-btn svg{width:26px;height:26px;color:var(--pine)}
+.more-btn.on{border-color:var(--pine);background:var(--pine-l)}
+.upd-bar{position:fixed;left:12px;right:12px;bottom:16px;z-index:250;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:#173F2E;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);font-weight:600;font-size:14px}
+.upd-bar span{flex:1 1 160px}
+.upd-bar .ghost{color:#CFE0D6}
+@media(max-width:700px){.upd-bar{bottom:calc(76px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -1878,7 +1904,7 @@ function doFarmerLogin(){
 
   LOGIN_BUSY = true;
   merr('liErr','Sinusuri…');
-  cloudWaitReady(15000).then(function(ok){
+  cloudWaitReady(f ? 6000 : 15000).then(function(ok){
     if(!ok || !navigator.onLine) return offline();
     return cloudLoginFarmer(mob, pin).then(function(fid){
       merr('liErr','');
@@ -2091,15 +2117,56 @@ var TAB_ICON = {
   farmers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c0-2.6-1.4-4.6-3.6-5.5"/>',
   backup:'<path d="M7 18.5a4.5 4.5 0 0 1-.5-9 6.5 6.5 0 0 1 12.6 1.3A4 4 0 0 1 18 18.5z"/><path d="M12 15.5v-5M9.8 12.6 12 10.4l2.2 2.2"/>'
 };
+/* On phones the bottom bar holds only the main tabs, so every button fits on
+   screen and nothing has to be scrolled sideways first (a tap on a bar that is
+   still sliding only stops the slide, which felt like "the tab won't open").
+   The rest sit under "Iba pa". Desktop keeps one strip with every tab. */
+var TABS_PHONE = {farmer:['dash','sows','litters','fatteners','analysis'], admin:['dash','farmers','sows','analysis','reports']};
+var TAB_SHORT = {dash:'Ngayon', farmers:'Babuyan'};
+TAB_ICON.more = '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>';
+function tabSvg(id){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(TAB_ICON[id]||'')+'</svg>';
+}
+function phoneTabs(){ return TABS_PHONE[isAdmin() ? 'admin' : 'farmer']; }
+function moreTabs(){
+  var main = phoneTabs();
+  return (isAdmin() ? TABS_ADMIN : TABS_FARMER).filter(function(t){ return main.indexOf(t.id) < 0; });
+}
 function buildTabs(){
-  var list = isAdmin() ? TABS_ADMIN : TABS_FARMER;
+  var list = isAdmin() ? TABS_ADMIN : TABS_FARMER, main = phoneTabs();
   document.getElementById('tabBar').innerHTML = list.map(function(t){
-    return '<button class="tab" id="tabbtn-'+t.id+'" onclick="showTab(\''+t.id+'\')">'+
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(TAB_ICON[t.id]||'')+'</svg>'+
-      '<span>'+esc(t.t)+'</span></button>';
-  }).join('');
+    return '<button type="button" class="tab'+(main.indexOf(t.id) < 0 ? ' tab-x' : '')+'" id="tabbtn-'+t.id+'" onclick="tapTab(\''+t.id+'\')">'+
+      tabSvg(t.id)+'<span class="tl">'+esc(t.t)+'</span><span class="ts">'+esc(TAB_SHORT[t.id] || t.t)+'</span></button>';
+  }).join('')+
+  '<button type="button" class="tab tab-more" id="tabbtn-more" onclick="openMoreTabs()">'+tabSvg('more')+'<span class="ts">Iba pa</span></button>';
+}
+function markTabs(id){
+  var extra = phoneTabs().indexOf(id) < 0;
+  Array.prototype.forEach.call(document.querySelectorAll('#tabBar .tab'), function(b){
+    var cur = b.id === 'tabbtn-'+id || (b.id === 'tabbtn-more' && extra);
+    b.setAttribute('aria-current', cur ? 'true' : 'false');
+  });
+}
+/* a tap lights the button at once; the page is drawn on the next frame */
+var TAB_NEXT = null;
+function tapTab(id){
+  if(id === CUR_TAB && !TAB_NEXT){ window.scrollTo(0, 0); return; }
+  markTabs(id);
+  TAB_NEXT = id;
+  requestAnimationFrame(function(){ setTimeout(function(){
+    if(TAB_NEXT !== id) return;     // another tab was tapped meanwhile
+    TAB_NEXT = null;
+    showTab(id);
+  }, 0); });
+}
+function openMoreTabs(){
+  openModal('Iba pa',
+    '<div class="more-grid">'+moreTabs().map(function(t){
+      return '<button type="button" class="more-btn'+(t.id === CUR_TAB ? ' on' : '')+'" onclick="closeModal();tapTab(\''+t.id+'\')">'+tabSvg(t.id)+'<span>'+esc(t.t)+'</span></button>';
+    }).join('')+'</div>', '');
 }
 
+var PHONE_MQ = window.matchMedia ? window.matchMedia('(max-width:700px)') : {matches:false};
 function showTab(id, keepScroll){
   var y = keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : 0;
   CUR_TAB = id;
@@ -2107,9 +2174,8 @@ function showTab(id, keepScroll){
   all.forEach(function(t){
     var p = document.getElementById('tab-'+t);
     if(p) p.className = (t===id ? '' : 'hide');
-    var b = document.getElementById('tabbtn-'+t);
-    if(b) b.setAttribute('aria-current', t===id ? 'true' : 'false');
   });
+  markTabs(id);
   var fn = {dash:renderDash, sows:renderSows, litters:renderLitters, fatteners:renderFatteners,
             health:renderHealth, analysis:renderAnalysis, guide:renderGuide, reports:renderReports,
             farmers:renderFarmers, backup:renderBackup}[id];
@@ -2118,10 +2184,26 @@ function showTab(id, keepScroll){
   else {
     window.scrollTo(0,0);
     var pg = document.getElementById('tab-'+id);
-    if(pg){ pg.classList.remove('page-in'); void pg.offsetWidth; pg.classList.add('page-in'); }
+    /* on phones the page simply appears: a slide-in costs a full re-layout and
+       several frames on a low-cost phone */
+    if(pg && !PHONE_MQ.matches){ pg.classList.remove('page-in'); void pg.offsetWidth; pg.classList.add('page-in'); }
     var tb = document.getElementById('tabbtn-'+id);
-    if(tb && tb.scrollIntoView) try{ tb.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); }catch(e){}
+    if(tb && tb.offsetParent && tb.scrollIntoView) try{ tb.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){}
   }
+}
+/* the app opens from the copy saved on the phone; when a newer one has been
+   downloaded in the background, offer it instead of making everyone wait */
+function showUpdateBar(){
+  if(document.getElementById('updBar')) return;
+  var d = document.createElement('div');
+  d.id = 'updBar'; d.className = 'upd-bar no-print';
+  d.innerHTML = '<span>May bagong bersyon ng ALAGA.</span><button type="button" class="btn sm tag" onclick="appUpdate()">I-update</button>'+
+    '<button type="button" class="btn sm ghost" aria-label="Mamaya na" onclick="this.parentNode.remove()">Mamaya</button>';
+  document.body.appendChild(d);
+}
+function appUpdate(){
+  try{ if(typeof kwCommit === 'function') kwCommit(); saveDB(); }catch(e){}
+  location.reload();
 }
 function refresh(){
   syncAutoTasks();
@@ -3054,18 +3136,19 @@ function litterCard(L){
       stat(L.birthKg?num(L.birthKg).toFixed(1):'—','Kg kada biik')+
     '</div>';
 
-  if(next){
+  if(next && !litterClosed(L)){
     h += '<div class="note mt" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
       dchip(next.due)+'<div class="grow"><strong style="display:block">Susunod na gawain</strong>'+esc(next.title.replace(/^.*? — /,''))+'</div></div>';
   }
 
-  h += '<h4 class="eyebrow mt2">Iskedyul</h4><div class="timeline">'+
+  var closedL = litterClosed(L);
+  h += (closedL ? '<details class="mt2"><summary class="eyebrow">Iskedyul (tapos na — naibenta o nailipat lahat)</summary>' : '<h4 class="eyebrow mt2">Iskedyul</h4>')+'<div class="timeline">'+
     tasks.map(function(t){
       return '<div class="tl-item'+(t.done?' done':'')+'">'+
         '<div class="tl-d">'+fmtDate(t.due)+' · araw '+daysBetween(L.farrowDate,t.due)+'</div>'+
         '<div class="tl-t" style="cursor:pointer" onclick="taskDetail(\''+t.id+'\')">'+
           esc(t.title.replace(/^.*? — /,''))+' '+(t.done?'<span class="badge b-green" style="margin-left:4px">Tapos</span>':dchip(t.due))+'</div></div>';
-    }).join('')+'</div>';
+    }).join('')+'</div>'+(closedL ? '</details>' : '');
 
   h += litterOutHtml(L);
   h += '<div class="row mt" style="border-top:1px solid var(--line2);padding-top:10px">'+
@@ -5174,10 +5257,10 @@ function kwInp(ix, f, val, o){
     ' oninput="kwIn(this)" onchange="kwIn(this,1)">';
 }
 function kwRowHtml(S0, r, ix, no, C){
-  var o = C.rows[ix], name = r.t || 'Gastos';
+  var o = C.rows[ix], name = r.t || (r.g === 'sale' ? 'Benta' : 'Gastos');
   var h = '<div class="kw-row" id="kwr-'+ix+'">'+
     '<div class="kw-n">'+no+'</div>'+
-    '<div class="kw-t">'+kwInp(ix, 't', r.t, {text:1, aria:'Particulars', ph:'Pangalan ng gastos'})+'</div>';
+    '<div class="kw-t">'+kwInp(ix, 't', r.t, {text:1, aria:'Particulars', ph:r.g === 'sale' ? 'Iba pang benta' : 'Pangalan ng gastos'})+'</div>';
   var qLbl = 'Dami', uLbl = 'Yunit', cLbl = 'Halaga bawat isa';
   if(r.k === 'dep'){
     h += '<div class="kw-q"><label class="kw-ml">'+qLbl+'</label><input type="text" value="1" readonly tabindex="-1" aria-label="Dami"></div>'+
@@ -6954,7 +7037,7 @@ var SYNC_TEXT = {
   wait:   ['Kumokonekta…',             'b-yellow'],
   live:   ['Naka-sync',                'b-green'],
   saving: ['Nagsi-save…',              'b-yellow'],
-  offline:['Walang internet — nakatago','b-amber'],
+  offline:['Offline · naka-save',      'b-amber'],
   error:  ['Hindi ma-sync',            'b-red']
 };
 function setSync(st, msg){
@@ -8177,6 +8260,7 @@ function doRestore(mergeOnly){
   /* offline app shell: lets ALAGA open with no signal and be added to the home screen */
   if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
     window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+    navigator.serviceWorker.addEventListener('message', function(e){ if(e.data && e.data.type === 'alaga-update') showUpdateBar(); });
   }
 })();
 </script>

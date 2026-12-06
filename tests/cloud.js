@@ -138,6 +138,8 @@ function serveApp(port) {
     if (!f.startsWith(APP_DIR) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
     const type = f.endsWith('.html') ? 'text/html' : f.endsWith('.jpg') ? 'image/jpeg' : f.endsWith('.js') ? 'text/javascript' : f.endsWith('.png') ? 'image/png' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'application/octet-stream';
     res.writeHead(200, { 'content-type': type });
+    // a test can make the server look like a new version was deployed
+    if (srv.htmlSuffix && f.endsWith('.html')) return res.end(fs.readFileSync(f, 'utf8') + srv.htmlSuffix);
     fs.createReadStream(f).pipe(res);
   });
   return new Promise((r) => srv.listen(port, () => r(srv)));
@@ -145,7 +147,8 @@ function serveApp(port) {
 
 // Open a "phone": its own browser context (own localStorage) wired to the shared cloud.
 async function phone(browser, cloud, tag, url, opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 390, height: 844 }, deviceScaleFactor: opts.dpr || 1, serviceWorkers: opts.sw ? 'allow' : 'block' });
+  const ctx = await browser.newContext(Object.assign({ viewport: opts.viewport || { width: 390, height: 844 }, deviceScaleFactor: opts.dpr || 1, serviceWorkers: opts.sw ? 'allow' : 'block' },
+    opts.touch ? { hasTouch: true, isMobile: true } : {}));
   await ctx.exposeFunction('__fb', async (op, a) => {
     try { return await cloud.op(tag, op, a); } catch (e) { throw new Error(e.code || e.message || String(e)); }
   });

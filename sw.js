@@ -1,8 +1,11 @@
-/* ALAGA service worker: lets the app open with no signal.
-   - the app page: network first (fresh when online), cached copy when offline or very slow
+/* ALAGA service worker: lets the app open at once, with or without signal.
+   - the app page: the copy saved on the phone opens immediately; a fresh copy
+     is downloaded in the background, and the page is told when it differs, so
+     it can offer "May bagong bersyon — I-update" (a weak rural signal no
+     longer keeps the farmer waiting on a blank screen)
    - Firebase SDK files (versioned URLs): cached forever, so cloud sync can start offline
    - Firestore / sign-in traffic is never touched */
-const CACHE = 'alaga-v1';
+const CACHE = 'alaga-v2';
 const SHELL = ['./', 'index.html', 'logo.jpg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -14,7 +17,18 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
-function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), ms)); }
+/* keep the downloaded page; tell open pages when it is a new version */
+async function keepPage(res) {
+  const text = await res.clone().text();
+  const c = await caches.open(CACHE);
+  const old = await c.match('index.html');
+  const oldText = old ? await old.text() : null;
+  await c.put('index.html', res);
+  if (oldText !== null && oldText !== text) {
+    const list = await self.clients.matchAll({ type: 'window' });
+    list.forEach((cl) => cl.postMessage({ type: 'alaga-update' }));
+  }
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -31,12 +45,14 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
-    const net = fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('index.html', copy)); }
+    const net = fetch(req, { cache: 'no-store' }).then((res) => {
+      if (res.ok && res.type === 'basic') e.waitUntil(keepPage(res.clone()).catch(() => {}));
       return res;
     });
-    e.respondWith(Promise.race([net, timeout(6000)])
-      .catch(() => caches.match('index.html').then((hit) => hit || net)));
+    e.waitUntil(net.then(() => {}, () => {}));
+    e.respondWith(caches.match('index.html')
+      .then((hit) => hit || net)
+      .catch(() => net));
     return;
   }
   // logo, icons, manifest: cached copy now, refresh in the background
