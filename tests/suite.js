@@ -319,6 +319,19 @@ test('Front end', 'Installable / opens offline (manifest + service worker)', asy
     `manifest: ${r.manifest}, service worker active: ${r.sw}, opens with no network: ${offlineOk}`);
 });
 
+test('Front end', 'Opens from the saved copy and offers a new version when one is deployed', async (E) => {
+  const A = await E.open('A', { sw: true }); await signup(A.page, { mobile: '09170000034', pin: '1234' });
+  await A.page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+  await A.page.reload(); await sleep(1500);
+  const noBar = await A.page.evaluate(() => !document.getElementById('updBar'));
+  E.srv.htmlSuffix = '\n<!-- new version -->';
+  await A.page.reload(); await sleep(2500);
+  const bar = await A.page.evaluate(() => { var b = document.getElementById('updBar'); return b ? b.textContent : ''; });
+  const still = await A.page.evaluate(() => !!S);
+  rec('Front end', 'Opens from the saved copy and offers a new version when one is deployed', noBar && /bagong bersyon/.test(bar) && still && !A.page.errors.length,
+    `no notice before a deploy: ${noBar} · after: "${bar}" · still logged in: ${still}`);
+});
+
 test('Front end', 'No horizontal overflow on a 360 px phone (all tabs)', async (E) => {
   const A = await E.open('A', { viewport: { width: 360, height: 760 } }); await signup(A.page, { mobile: '09170000031', pin: '1234' });
   await farmWithSow(A.page);
@@ -329,6 +342,59 @@ test('Front end', 'No horizontal overflow on a 360 px phone (all tabs)', async (
     if (w > 360) bad.push(`${t}:${w}px`);
   }
   rec('Front end', 'No horizontal overflow on a 360 px phone (all tabs)', !bad.length, bad.join(', '));
+});
+
+test('Front end', 'Phone tab bar: every tab opens with one tap, none hidden off-screen', async (E) => {
+  const A = await E.open('A', { touch: true, viewport: { width: 360, height: 760 } }); await signup(A.page, { mobile: '09170000032', pin: '1234' });
+  await farmWithSow(A.page);
+  const res = [];
+  const tap = async (sel) => { const b = await A.page.$eval(sel, (el, sel) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y); return { x, y, on: r.right <= innerWidth + 1 && r.left >= -1 && r.width > 0, hit: !!(hit && hit.closest(sel)) }; }, sel);
+    if (!b.on || !b.hit) return false; await A.page.touchscreen.tap(b.x, b.y); return true; };
+  const opened = (t) => A.page.waitForFunction((t) => CUR_TAB === t && !document.getElementById('tab-' + t).classList.contains('hide'), t, { timeout: 2000 }).then(() => true, () => false);
+  const main = await A.page.evaluate(() => phoneTabs());
+  for (const t of main) res.push(t + ':' + ((await tap('#tabbtn-' + t)) && (await opened(t))));
+  const extra = await A.page.evaluate(() => moreTabs().map((t) => t.id));
+  for (const t of extra) {
+    const okMore = await tap('#tabbtn-more');
+    await sleep(150);
+    const okBtn = okMore && await A.page.evaluate((t) => { var b = [...document.querySelectorAll('.more-btn')].find((x) => /tapTab\('(\w+)'\)/.exec(x.getAttribute('onclick'))[1] === t); if (!b) return false; b.click(); return true; }, t);
+    res.push(t + ':' + (okBtn && (await opened(t))));
+  }
+  const lit = await A.page.$eval('#tabbtn-more', (b) => b.getAttribute('aria-current'));
+  const scrollW = await A.page.$eval('#tabBar', (b) => b.scrollWidth <= b.clientWidth + 1);
+  const ok = res.every((x) => x.endsWith('true')) && extra.length === 3 && lit === 'true' && scrollW && !A.page.errors.length;
+  rec('Front end', 'Phone tab bar: every tab opens with one tap, none hidden off-screen', ok, `${res.join(' ')} · "Iba pa" lit: ${lit} · bar fits: ${scrollW}`);
+});
+
+test('Front end', 'No signal: records entered offline stay on the phone and reach phone B when signal returns', async (E) => {
+  const A = await E.open('A', { sw: true }); await signup(A.page, { mobile: '09170000033', pin: '1234' });
+  await A.page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+  await waitSync(A.page);
+  await A.ctx.setOffline(true); E.cloud.faults.A = { offline: true };
+  await A.page.reload({ timeout: 10000 }); await sleep(1500);                 // reopened with no signal
+  const opened = await A.page.evaluate(() => !!S && !document.getElementById('appView').classList.contains('hide'));
+  await modal(A.page, () => openSowForm(), { '#swTag': 'S-OFF' }, () => saveSow(null));
+  await A.page.evaluate(() => { openLedgerForm('exp', { w: 'sow', cat: 'vet' }); document.getElementById('lxAmt').value = '1234'; saveLedger('exp'); });
+  await sleep(1500);
+  const pill = await A.page.$eval('#syncPill', (e) => e.textContent);
+  const a = await A.page.evaluate(() => ({ sow: mine(DB.sows).length, exp: ledgerAll(S.farmerId).map((e) => e.cat + ':' + e.amt).join(','), err: document.getElementById('lxErr') ? document.getElementById('lxErr').textContent : '' }));
+  await A.ctx.setOffline(false); E.cloud.faults.A = {};
+  await A.page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await sleep(6000);
+  const B = await E.open('B'); await login(B.page, '09170000033', '1234'); await waitSync(B.page, 4000);
+  const b = await B.page.evaluate(() => ({ sow: mine(DB.sows).some((s) => s.tag === 'S-OFF'), exp: ledgerAll(S.farmerId).some((e) => e.amt === 1234) }));
+  const ok = opened && /offline/i.test(pill) && b.sow && b.exp;
+  rec('Front end', 'No signal: records entered offline stay on the phone and reach phone B when signal returns', ok,
+    `opened offline: ${opened} · badge "${pill}" · A ${JSON.stringify(a)} · phone B sees sow ${b.sow}, expense ${b.exp}`);
+});
+
+test('Kuwentahan', 'A new sales row is labelled as a sale, not an expense', async (E) => {
+  const A = await E.open('A'); await signup(A.page, { mobile: '09170000062', pin: '1234' });
+  const r = await A.page.evaluate(() => { showTab('analysis'); setAnView('calc'); kwKind('fat'); kwAdd('sale');
+    var S0 = kwSheet('fat'), ix = S0.r.map((x) => x.g).lastIndexOf('sale'); kwAdd('oth'); var S1 = kwSheet('fat'), jx = S1.r.map((x) => x.g).lastIndexOf('oth');
+    return { sale: document.getElementById('kw-t-' + ix).placeholder, cost: document.getElementById('kw-t-' + jx).placeholder }; });
+  rec('Kuwentahan', 'A new sales row is labelled as a sale, not an expense', r.sale === 'Iba pang benta' && r.cost === 'Pangalan ng gastos', JSON.stringify(r));
 });
 
 /* ======================== PAGSUSURI + KALUSUGAN ======================== */
